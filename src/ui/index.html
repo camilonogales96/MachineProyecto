@@ -1648,14 +1648,18 @@
         const finalValLoss = data.final_val_loss == null ? "—" : Number(data.final_val_loss).toFixed(4);
         const finalAccuracy = data.final_accuracy == null ? "—" : `${(Number(data.final_accuracy) * 100).toFixed(2)}%`;
         const finalValAccuracy = data.final_val_accuracy == null ? "—" : `${(Number(data.final_val_accuracy) * 100).toFixed(2)}%`;
+        const exactMatch = data.validation_exact_match == null ? "—" : `${(Number(data.validation_exact_match) * 100).toFixed(2)}%`;
+        const testExactMatch = data.test_exact_match == null ? "—" : `${(Number(data.test_exact_match) * 100).toFixed(2)}%`;
 
         kpis.innerHTML = `
           <div class="lstm-kpi"><span>Entrenamiento</span><strong>${metadata.ejemplos_entrenamiento || 0}</strong></div>
           <div class="lstm-kpi"><span>Validación</span><strong>${metadata.ejemplos_validacion || 0}</strong></div>
           <div class="lstm-kpi"><span>Prueba</span><strong>${data.test_samples || 0}</strong></div>
           <div class="lstm-kpi"><span>Épocas realizadas</span><strong>${history.epochs_completed || 0}</strong></div>
-          <div class="lstm-kpi"><span>Accuracy final</span><strong>${finalAccuracy}</strong></div>
-          <div class="lstm-kpi"><span>Accuracy val.</span><strong>${finalValAccuracy}</strong></div>
+          <div class="lstm-kpi"><span>Accuracy tokens (sin padding)</span><strong>${finalAccuracy}</strong></div>
+          <div class="lstm-kpi"><span>Accuracy tokens val.</span><strong>${finalValAccuracy}</strong></div>
+          <div class="lstm-kpi"><span>Comandas exactas val.</span><strong>${exactMatch}</strong></div>
+          <div class="lstm-kpi"><span>Comandas exactas test</span><strong>${testExactMatch}</strong></div>
           <div class="lstm-kpi"><span>Loss final</span><strong>${finalLoss}</strong></div>
           <div class="lstm-kpi"><span>Loss val.</span><strong>${finalValLoss}</strong></div>
         `;

@@ -191,6 +191,13 @@ class PipelineService:
             return {"ok": False, "error": "No se encontró lstm/prediccion_lstm.py"}
         if not all(os.path.exists(os.path.join(outputs_dir, name)) for name in required):
             return {"ok": False, "error": "Entrena el modelo LSTM antes de realizar una predicción."}
+        with open(os.path.join(outputs_dir, "metadata_lstm.json"), "r", encoding="utf-8") as f:
+            metadata = json.load(f)
+        if metadata.get("architecture_version") != 2:
+            return {
+                "ok": False,
+                "error": "El modelo LSTM guardado es de una versión anterior. Vuelve a entrenarlo antes de predecir.",
+            }
 
         t0 = time.perf_counter()
         try:
@@ -363,7 +370,15 @@ class PipelineService:
         lstm_dir = os.path.join(PROJECT_ROOT, "lstm")
         outputs_dir = os.path.join(lstm_dir, "salidas")
         required = ["modelo_lstm.keras", "metadata_lstm.json", "tokenizador_entrada.json", "tokenizador_salida.json"]
-        model_ready = all(os.path.exists(os.path.join(outputs_dir, name)) for name in required)
+        metadata_path = os.path.join(outputs_dir, "metadata_lstm.json")
+        metadata = {}
+        if os.path.exists(metadata_path):
+            with open(metadata_path, "r", encoding="utf-8") as f:
+                metadata = json.load(f)
+        model_ready = (
+            all(os.path.exists(os.path.join(outputs_dir, name)) for name in required)
+            and metadata.get("architecture_version") == 2
+        )
         training = self.lstm_process is not None and self.lstm_process.poll() is None
 
         return {
@@ -441,6 +456,8 @@ class PipelineService:
             "final_val_loss": val_losses[-1] if val_losses else None,
             "final_accuracy": accuracies[-1] if accuracies else None,
             "final_val_accuracy": val_accuracies[-1] if val_accuracies else None,
+            "validation_exact_match": history.get("validation_exact_match"),
+            "test_exact_match": history.get("test_exact_match"),
         }
 
 
