@@ -1,6 +1,6 @@
 # Sistema de Extracción y Síntesis de Pedidos de Restaurante
 
-Sistema de Procesamiento de Lenguaje Natural (NLP) y Deep Learning desarrollado **100% desde cero (From Scratch)**, sin modelos pre-entrenados ni recurrencias clásicas (sin RNN tradicional, sin LSTM).
+Sistema de Procesamiento de Lenguaje Natural (NLP) y Deep Learning desarrollado **100% desde cero (From Scratch)**, sin modelos pre-entrenados. El pipeline principal usa Bi-GRU + CRF; el repositorio también incluye un módulo experimental Seq2Seq con LSTM para generar comandas.
 
 Convierte mensajes de clientes con cortesías y rodeos conversacionales en **Comandas Sintetizadas para Cocina** y un **Contrato JSON Estructurado**.
 
@@ -83,6 +83,10 @@ MachineProyecto/
 │   ├── train_intent.py             # Script de entrenamiento Etapa 1
 │   ├── train_ner.py                # Script de entrenamiento Etapa 2
 │   └── evaluate.py                 # Evaluación global y métricas de negocio
+├── lstm/
+│   ├── entrenar_lstm.py            # Entrenamiento Seq2Seq con atención
+│   ├── prediccion_lstm.py          # Decodificación autoregresiva
+│   └── salidas/                    # Modelo, vocabularios e historial
 ├── requirements.txt                # Dependencias (PyTorch, seqeval, scikit-learn, etc.)
 └── README.md
 ```
@@ -124,3 +128,13 @@ print(resultado["comanda_cocina"])
 
 print(resultado["contrato_json"])
 ```
+
+### Módulo experimental LSTM
+
+Entrena desde la interfaz **LSTM** o directamente desde la terminal:
+
+```bash
+python lstm/entrenar_lstm.py --epochs 40 --batch-size 32
+```
+
+La validación muestra la exactitud de tokens sin padding y el porcentaje de comandas completas idénticas. El conjunto `test.json` se reserva para pruebas y no se usa como fuente de ejemplos durante la predicción.
