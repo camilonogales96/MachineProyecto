@@ -172,7 +172,7 @@
   "epochs_requested": 40,
   "epochs_completed": 40,
   "batch_size": 32,
-  "training_seconds": 641.8,
+  "training_seconds": 719.56,
   "validation_exact_match": 0.8656,
   "test_exact_match": 0.8149
 }
