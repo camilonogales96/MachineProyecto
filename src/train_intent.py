@@ -4,9 +4,11 @@ Arquitectura: Embedding (from scratch) -> Bi-GRU -> Masked Pooling -> Densa -> S
 Entrenamiento 100% desde cero sin modelos pre-entrenados ni RNN/LSTM tradicionales.
 """
 
+import argparse
 import os
 import sys
 import json
+import time
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -65,39 +67,39 @@ def train_intent_model(
     device: str = "cpu"
 ):
     os.makedirs(output_dir, exist_ok=True)
-    
+
     # 1. Cargar datos
     train_path = os.path.join(data_dir, "train.json")
     val_path = os.path.join(data_dir, "val.json")
-    
+
     with open(train_path, "r", encoding="utf-8") as f:
         train_data = json.load(f)
     with open(val_path, "r", encoding="utf-8") as f:
         val_data = json.load(f)
-        
-    print(f"Cargados: {len(train_data)} train, {len(val_data)} val")
-    
+
+    print(f"Cargados: {len(train_data)} train, {len(val_data)} val", flush=True)
+
     # 2. Construir Vocabulario desde cero
     vocab = Vocabulary()
     train_tokens = [d["tokens"] for d in train_data]
     vocab.build_vocab(train_tokens, min_freq=1)
     vocab_path = os.path.join(output_dir, "vocab.json")
     vocab.save(vocab_path)
-    print(f"Vocabulario construido: {len(vocab)} tokens guardados en {vocab_path}")
-    
+    print(f"Vocabulario construido: {len(vocab)} tokens guardados en {vocab_path}", flush=True)
+
     # Guardar mapa de intenciones
     with open(os.path.join(output_dir, "intent_map.json"), "w", encoding="utf-8") as f:
         json.dump(INTENT_MAP, f, indent=2)
-        
+
     # 3. DataLoaders
     train_ds = IntentDataset(train_data, vocab)
     val_ds = IntentDataset(val_data, vocab)
-    
+
     train_loader = DataLoader(train_ds, batch_size=batch_size, shuffle=True,
                               collate_fn=lambda b: collate_fn(b, vocab.pad_idx))
     val_loader = DataLoader(val_ds, batch_size=batch_size, shuffle=False,
                             collate_fn=lambda b: collate_fn(b, vocab.pad_idx))
-                            
+
     # 4. Inicializar Modelo Bi-GRU
     model = BiGRUIntentClassifier(
         vocab_size=len(vocab),
@@ -108,15 +110,17 @@ def train_intent_model(
         dropout=0.3,
         pad_idx=vocab.pad_idx
     ).to(device)
-    
+
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
-    
-    best_val_f1 = 0.0
+
+    best_val_f1 = -1.0
     best_model_path = os.path.join(output_dir, "intent_model.pt")
-    
-    print("\n--- INICIANDO ENTRENAMIENTO BI-GRU (ETAPA 1) ---")
+    history_path = os.path.join(output_dir, "bigru_intent_history.json")
+    epochs_history = []
+
+    print(f"\n--- INICIANDO ENTRENAMIENTO BI-GRU (ETAPA 1) | epochs={epochs}, batch_size={batch_size}, device={device} ---", flush=True)
     for epoch in range(1, epochs + 1):
         model.train()
         total_loss = 0.0
@@ -129,9 +133,9 @@ def train_intent_model(
             nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
             optimizer.step()
             total_loss += loss.item()
-            
-        avg_train_loss = total_loss / len(train_loader)
-        
+
+        avg_train_loss = total_loss / max(1, len(train_loader))
+
         # Validación
         model.eval()
         val_preds, val_targets = [], []
@@ -142,22 +146,41 @@ def train_intent_model(
                 preds = torch.argmax(logits, dim=-1)
                 val_preds.extend(preds.cpu().tolist())
                 val_targets.extend(y_val.cpu().tolist())
-                
-        val_acc = accuracy_score(val_targets, val_preds)
-        val_f1 = f1_score(val_targets, val_preds, average="macro")
+
+        val_acc = float(accuracy_score(val_targets, val_preds))
+        val_f1 = float(f1_score(val_targets, val_preds, average="macro"))
         scheduler.step(val_f1)
-        
-        print(f"Época {epoch:02d}/{epochs:02d} | Train Loss: {avg_train_loss:.4f} | Val Acc: {val_acc*100:.2f}% | Val F1-Macro: {val_f1:.4f}")
-        
+
+        print(f"Época {epoch:02d}/{epochs:02d} | Train Loss: {avg_train_loss:.4f} | Val Acc: {val_acc*100:.2f}% | Val F1-Macro: {val_f1:.4f}", flush=True)
+
         if val_f1 > best_val_f1:
             best_val_f1 = val_f1
             torch.save(model.state_dict(), best_model_path)
-            
-    print(f"\nMejor F1-Macro de Validación: {best_val_f1:.4f}")
-    print(f"Modelo guardado exitosamente en: {best_model_path}")
-    
+
+        epochs_history.append({
+            "epoch": epoch,
+            "train_loss": round(avg_train_loss, 4),
+            "val_acc": round(val_acc, 4),
+            "val_f1": round(val_f1, 4),
+        })
+        with open(history_path, "w", encoding="utf-8") as hf:
+            json.dump({
+                "stage": "intent",
+                "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "epochs_requested": epochs,
+                "epochs_completed": epoch,
+                "batch_size": batch_size,
+                "lr": lr,
+                "device": device,
+                "best_val_f1": round(best_val_f1, 4),
+                "history": epochs_history,
+            }, hf, ensure_ascii=False, indent=2)
+
+    print(f"\nMejor F1-Macro de Validación: {best_val_f1:.4f}", flush=True)
+    print(f"Modelo guardado exitosamente en: {best_model_path}", flush=True)
+
     # Reporte final detallado en Validación
-    model.load_state_dict(torch.load(best_model_path))
+    model.load_state_dict(torch.load(best_model_path, map_location=device))
     model.eval()
     val_preds, val_targets = [], []
     with torch.no_grad():
@@ -167,14 +190,27 @@ def train_intent_model(
             preds = torch.argmax(logits, dim=-1)
             val_preds.extend(preds.cpu().tolist())
             val_targets.extend(y_val.cpu().tolist())
-            
+
     target_names = [ID2INTENT[i] for i in range(len(INTENT_MAP))]
-    print("\n--- REPORTE FINAL DE CLASIFICACIÓN (VALIDACIÓN) ---")
-    print(classification_report(val_targets, val_preds, target_names=target_names, digits=4))
+    print("\n--- REPORTE FINAL DE CLASIFICACIÓN (VALIDACIÓN) ---", flush=True)
+    print(classification_report(val_targets, val_preds, target_names=target_names, digits=4), flush=True)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Entrenamiento Bi-GRU de Clasificación de Intención")
+    parser.add_argument("--epochs", type=int, default=12)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--lr", type=float, default=0.001)
+    args = parser.parse_args()
+
     data_directory = os.path.join(PROJECT_ROOT, "data", "dataset")
     output_directory = os.path.join(PROJECT_ROOT, "models_saved")
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    train_intent_model(data_directory, output_directory, epochs=12, device=dev)
+    train_intent_model(
+        data_directory,
+        output_directory,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        device=dev,
+    )

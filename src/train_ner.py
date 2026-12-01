@@ -4,9 +4,11 @@ Arquitectura: Embedding (from scratch) -> Bi-GRU -> Linear Tagging -> Linear-Cha
 Entrenamiento 100% desde cero con PyTorch y decodificación Viterbi.
 """
 
+import argparse
 import os
 import sys
 import json
+import time
 import torch
 import torch.nn as nn
 from torch.utils.data import Dataset, DataLoader
@@ -60,11 +62,11 @@ def train_ner_model(
     device: str = "cpu"
 ):
     os.makedirs(output_dir, exist_ok=True)
-    
+
     # 1. Cargar datos
     train_path = os.path.join(data_dir, "train.json")
     val_path = os.path.join(data_dir, "val.json")
-    
+
     with open(train_path, "r", encoding="utf-8") as f:
         train_data = json.load(f)
     with open(val_path, "r", encoding="utf-8") as f:
@@ -83,11 +85,11 @@ def train_ner_model(
     tag_vocab = TagVocabulary(pad_tag="<PAD>")
     all_train_tags = [d["bio_tags"] for d in train_data if "bio_tags" in d]
     tag_vocab.build_vocab(all_train_tags)
-    
+
     tag_vocab_path = os.path.join(output_dir, "tag_vocab.json")
     tag_vocab.save(tag_vocab_path)
     pad_tag_id = tag_vocab.tag2id["<PAD>"]
-    print(f"Tags BIO registrados ({len(tag_vocab)}): {list(tag_vocab.tag2id.keys())}")
+    print(f"Tags BIO registrados ({len(tag_vocab)}): {list(tag_vocab.tag2id.keys())}", flush=True)
 
     # 4. DataLoaders
     train_ds = NERDataset(train_data, vocab, tag_vocab)
@@ -116,10 +118,12 @@ def train_ner_model(
     optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-5)
     scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(optimizer, mode="max", factor=0.5, patience=2)
 
-    best_val_f1 = 0.0
+    best_val_f1 = -1.0
     best_model_path = os.path.join(output_dir, "ner_model.pt")
+    history_path = os.path.join(output_dir, "bigru_ner_history.json")
+    epochs_history = []
 
-    print("\n--- INICIANDO ENTRENAMIENTO BI-GRU + CRF (ETAPA 2) ---")
+    print(f"\n--- INICIANDO ENTRENAMIENTO BI-GRU + CRF (ETAPA 2) | epochs={epochs}, batch_size={batch_size}, device={device} ---", flush=True)
     for epoch in range(1, epochs + 1):
         model.train()
         total_loss = 0.0
@@ -132,7 +136,7 @@ def train_ner_model(
             optimizer.step()
             total_loss += loss.item()
 
-        avg_train_loss = total_loss / len(train_loader)
+        avg_train_loss = total_loss / max(1, len(train_loader))
 
         # Validación con Viterbi y seqeval
         model.eval()
@@ -148,25 +152,40 @@ def train_ner_model(
                     val_pred_tags.append(pred_str_tags)
                 val_true_tags.extend(raw_tags)
 
-        # Truncar predicciones a la longitud real si difiere por padding
-        aligned_preds = []
-        for p, t in zip(val_pred_tags, val_true_tags):
-            aligned_preds.append(p[:len(t)])
+        aligned_preds = [p[:len(t)] for p, t in zip(val_pred_tags, val_true_tags)]
 
-        val_f1 = f1_score(val_true_tags, aligned_preds)
+        val_f1 = float(f1_score(val_true_tags, aligned_preds))
         scheduler.step(val_f1)
 
-        print(f"Época {epoch:02d}/{epochs:02d} | Train CRF Loss: {avg_train_loss:.4f} | Val F1 (seqeval): {val_f1*100:.2f}%")
+        print(f"Época {epoch:02d}/{epochs:02d} | Train CRF Loss: {avg_train_loss:.4f} | Val F1 (seqeval): {val_f1*100:.2f}%", flush=True)
 
         if val_f1 > best_val_f1:
             best_val_f1 = val_f1
             torch.save(model.state_dict(), best_model_path)
 
-    print(f"\nMejor F1 (seqeval) de Validación: {best_val_f1*100:.2f}%")
-    print(f"Modelo NER guardado exitosamente en: {best_model_path}")
+        epochs_history.append({
+            "epoch": epoch,
+            "train_loss": round(avg_train_loss, 4),
+            "val_f1": round(val_f1, 4),
+        })
+        with open(history_path, "w", encoding="utf-8") as hf:
+            json.dump({
+                "stage": "ner",
+                "updated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "epochs_requested": epochs,
+                "epochs_completed": epoch,
+                "batch_size": batch_size,
+                "lr": lr,
+                "device": device,
+                "best_val_f1": round(best_val_f1, 4),
+                "history": epochs_history,
+            }, hf, ensure_ascii=False, indent=2)
+
+    print(f"\nMejor F1 (seqeval) de Validación: {best_val_f1*100:.2f}%", flush=True)
+    print(f"Modelo NER guardado exitosamente en: {best_model_path}", flush=True)
 
     # Reporte final detallado
-    model.load_state_dict(torch.load(best_model_path))
+    model.load_state_dict(torch.load(best_model_path, map_location=device))
     model.eval()
     val_pred_tags, val_true_tags = [], []
     with torch.no_grad():
@@ -178,12 +197,25 @@ def train_ner_model(
             val_true_tags.extend(raw_tags)
 
     aligned_preds = [p[:len(t)] for p, t in zip(val_pred_tags, val_true_tags)]
-    print("\n--- REPORTE FINAL DE ENTIDADES SEQEVAL (VALIDACIÓN) ---")
-    print(classification_report(val_true_tags, aligned_preds, digits=4))
+    print("\n--- REPORTE FINAL DE ENTIDADES SEQEVAL (VALIDACIÓN) ---", flush=True)
+    print(classification_report(val_true_tags, aligned_preds, digits=4), flush=True)
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Entrenamiento Bi-GRU + CRF para NER")
+    parser.add_argument("--epochs", type=int, default=12)
+    parser.add_argument("--batch-size", type=int, default=32)
+    parser.add_argument("--lr", type=float, default=0.003)
+    args = parser.parse_args()
+
     data_directory = os.path.join(PROJECT_ROOT, "data", "dataset")
     output_directory = os.path.join(PROJECT_ROOT, "models_saved")
     dev = "cuda" if torch.cuda.is_available() else "cpu"
-    train_ner_model(data_directory, output_directory, epochs=12, device=dev)
+    train_ner_model(
+        data_directory,
+        output_directory,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        device=dev,
+    )

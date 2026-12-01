@@ -717,6 +717,34 @@
     .lstm-bar.val-loss { right: 4%; background: var(--slate); }
     .lstm-chart-label { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 0.62rem; color: var(--ink-muted); }
 
+    .bigru-train-view { display: none; }
+    .bigru-train-view.active { display: block; }
+    .train-controls {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      gap: 12px;
+      margin: 14px 0 16px;
+    }
+    @media (max-width: 720px) {
+      .train-controls { grid-template-columns: 1fr; }
+    }
+    .train-controls label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .train-controls select,
+    .train-controls input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 9px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.9rem;
+    }
   </style>
 </head>
 <body>
@@ -733,6 +761,7 @@
         </div>
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tab="workspace" type="button">Analizador</button>
+          <button class="tab-btn" data-tab="bigru-train" type="button">Entrenar Bi-GRU</button>
           <button class="tab-btn" data-tab="telemetry" type="button">Dataset y Modelo</button>
           <button class="tab-btn" data-tab="lstm" type="button">LSTM</button>
         </div>
@@ -866,6 +895,68 @@
       </div>
     </section>
 
+    <!-- TAB 2B: ENTRENAMIENTO BI-GRU -->
+    <section class="bigru-train-view" id="bigruTrainView">
+      <div class="kpi-grid" id="bigruTrainKpis"></div>
+
+      <div class="panel" style="margin-bottom: 22px;">
+        <div class="panel-title">
+          <span>Entrenamiento en Vivo · Bi-GRU + Bi-GRU-CRF</span>
+          <span id="bigruTrainStatusLabel" style="font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);">Listo para entrenar</span>
+        </div>
+
+        <div class="train-controls">
+          <label>Etapa a entrenar
+            <select id="bigruTrainMode">
+              <option value="both">Ambas etapas (Intención + NER CRF)</option>
+              <option value="intent">Solo Etapa 1 (Bi-GRU Intención)</option>
+              <option value="ner">Solo Etapa 2 (Bi-GRU + CRF NER)</option>
+            </select>
+          </label>
+          <label>Épocas
+            <input id="bigruEpochs" type="number" min="1" max="100" value="12" />
+          </label>
+          <label>Tamaño de lote (batch)
+            <input id="bigruBatchSize" type="number" min="4" max="256" value="32" />
+          </label>
+        </div>
+
+        <div class="composer-actions" style="margin-top:0;margin-bottom:14px;">
+          <button class="btn-primary" id="trainBigruBtn" type="button">Iniciar Entrenamiento Bi-GRU</button>
+          <span style="font-size:0.82rem;color:var(--ink-muted);">Al finalizar, los pesos <code>.pt</code> se recargan automáticamente en el Analizador.</span>
+        </div>
+
+        <pre id="bigruTrainingOutput" class="json-box" style="min-height:240px;max-height:360px;overflow:auto;">Presiona "Iniciar Entrenamiento Bi-GRU" para ver el progreso época por época.</pre>
+      </div>
+
+      <div class="charts-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Etapa 1 · Intención (Loss y Val F1-Macro por Época)</span>
+          </div>
+          <div id="bigruIntentChart">
+            <div class="empty-state">Entrena la Etapa 1 para visualizar la curva de aprendizaje.</div>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#c84b31;"></span>Train Loss</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#2b6b3e;"></span>Val F1-Macro (%)</span>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Etapa 2 · NER + CRF (CRF Loss y Val F1 seqeval por Época)</span>
+          </div>
+          <div id="bigruNerChart">
+            <div class="empty-state">Entrena la Etapa 2 para visualizar la curva de aprendizaje.</div>
+          </div>
+          <div class="chart-legend">
+            <span class="legend-item"><span class="legend-swatch" style="background:#9c5d0f;"></span>Train CRF Loss</span>
+            <span class="legend-item"><span class="legend-swatch" style="background:#264d7a;"></span>Val F1 seqeval (%)</span>
+          </div>
+        </div>
+      </div>
+    </section>
     <!-- TAB 3: LSTM -->
     <section class="lstm-view" id="lstmView">
       <div class="lstm-subtabs">
@@ -963,6 +1054,7 @@
         btn.classList.add("active");
         const target = btn.dataset.tab;
         document.getElementById("workspaceView").classList.toggle("hidden", target !== "workspace");
+        document.getElementById("bigruTrainView").classList.toggle("active", target === "bigru-train");
         document.getElementById("telemetryView").classList.toggle("active", target === "telemetry");
         document.getElementById("lstmView").classList.toggle("active", target === "lstm");
       });
@@ -1671,6 +1763,154 @@
         document.getElementById("lstmKpiGrid").innerHTML = '<div class="empty-state">No se pudieron cargar las métricas.</div>';
       }
     }
+    // --- ENTRENAMIENTO BI-GRU ---
+    const trainBigruBtn = document.getElementById("trainBigruBtn");
+    const bigruOutputEl = document.getElementById("bigruTrainingOutput");
+    const bigruStatusLabel = document.getElementById("bigruTrainStatusLabel");
+    let wasBigruTraining = false;
+
+    function renderBigruDualChart(containerId, rows, lossColor, f1Color) {
+      const container = document.getElementById(containerId);
+      if (!rows || !rows.length) {
+        container.innerHTML = '<div class="empty-state">Aún no hay historial guardado para esta etapa.</div>';
+        return;
+      }
+
+      const width = 520;
+      const height = 210;
+      const padL = 42;
+      const padR = 42;
+      const padT = 18;
+      const padB = 30;
+      const chartW = width - padL - padR;
+      const chartH = height - padT - padB;
+      const maxLoss = Math.max(0.1, ...rows.map((r) => r.train_loss || 0));
+
+      const xAt = (i) =>
+        rows.length === 1 ? padL + chartW / 2 : padL + (i / (rows.length - 1)) * chartW;
+      const yLoss = (v) => padT + chartH * (1 - v / maxLoss);
+      const yF1 = (v) => padT + chartH * (1 - Math.max(0, Math.min(1, v)));
+
+      let svg = [];
+      [0, 0.5, 1].forEach((frac) => {
+        const y = padT + chartH * (1 - frac);
+        svg.push(`<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e7dfd1" stroke-dasharray="3 3" />`);
+        svg.push(`<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="9.5" fill="${lossColor}">${(maxLoss * frac).toFixed(2)}</text>`);
+        svg.push(`<text x="${width - padR + 6}" y="${y + 4}" text-anchor="start" font-size="9.5" fill="${f1Color}">${Math.round(frac * 100)}%</text>`);
+      });
+
+      const lossPoints = rows.map((r, i) => `${xAt(i)},${yLoss(r.train_loss || 0)}`).join(" ");
+      const f1Points = rows.map((r, i) => `${xAt(i)},${yF1(r.val_f1 || 0)}`).join(" ");
+
+      if (rows.length > 1) {
+        svg.push(`<polyline fill="none" stroke="${lossColor}" stroke-width="2.5" points="${lossPoints}" />`);
+        svg.push(`<polyline fill="none" stroke="${f1Color}" stroke-width="2.5" points="${f1Points}" />`);
+      }
+
+      rows.forEach((r, i) => {
+        const x = xAt(i);
+        const yl = yLoss(r.train_loss || 0);
+        const yf = yF1(r.val_f1 || 0);
+        svg.push(`<circle cx="${x}" cy="${yl}" r="4" fill="${lossColor}"><title>Época ${r.epoch} · Loss: ${r.train_loss}</title></circle>`);
+        svg.push(`<circle cx="${x}" cy="${yf}" r="4" fill="${f1Color}"><title>Época ${r.epoch} · Val F1: ${(r.val_f1 * 100).toFixed(2)}%</title></circle>`);
+        if (rows.length <= 15 || i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 10) === 0) {
+          svg.push(`<text x="${x}" y="${height - 8}" text-anchor="middle" font-size="9.5" fill="#5d554d">E${r.epoch}</text>`);
+        }
+      });
+
+      container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:230px;">${svg.join("")}</svg>`;
+    }
+
+    function renderBigruTrainKpis(intentHist, nerHist) {
+      const iBest = intentHist?.best_val_f1 != null ? `${(intentHist.best_val_f1 * 100).toFixed(2)}%` : "—";
+      const iLast = intentHist?.history?.length ? intentHist.history[intentHist.history.length - 1] : null;
+      const iAcc = iLast?.val_acc != null ? `${(iLast.val_acc * 100).toFixed(2)}%` : "—";
+      const nBest = nerHist?.best_val_f1 != null ? `${(nerHist.best_val_f1 * 100).toFixed(2)}%` : "—";
+      const nLast = nerHist?.history?.length ? nerHist.history[nerHist.history.length - 1] : null;
+      const nLoss = nLast?.train_loss != null ? Number(nLast.train_loss).toFixed(4) : "—";
+
+      document.getElementById("bigruTrainKpis").innerHTML = `
+        <div class="kpi-card">
+          <div class="label">Etapa 1 · Mejor F1-Macro</div>
+          <div class="value">${iBest}</div>
+          <div class="sub">Épocas: ${intentHist?.epochs_completed ?? 0} · Última Val Acc: ${iAcc}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Etapa 2 · Mejor F1 NER</div>
+          <div class="value">${nBest}</div>
+          <div class="sub">Épocas: ${nerHist?.epochs_completed ?? 0} · Última CRF Loss: ${nLoss}</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Última Actualización Intención</div>
+          <div class="value" style="font-size:1.15rem;">${intentHist?.updated_at || "Sin registro"}</div>
+          <div class="sub">models_saved/intent_model.pt</div>
+        </div>
+        <div class="kpi-card">
+          <div class="label">Última Actualización NER</div>
+          <div class="value" style="font-size:1.15rem;">${nerHist?.updated_at || "Sin registro"}</div>
+          <div class="sub">models_saved/ner_model.pt</div>
+        </div>
+      `;
+    }
+
+    async function refreshBigruTrainStatus() {
+      try {
+        const res = await fetch("/api/bigru_train_status");
+        const data = await res.json();
+        if (!data.ok) return;
+
+        trainBigruBtn.disabled = Boolean(data.training);
+        trainBigruBtn.textContent = data.training ? "Entrenando Bi-GRU..." : "Iniciar Entrenamiento Bi-GRU";
+        bigruStatusLabel.textContent = data.error ? `Error: ${data.error}` : (data.stage || "Listo");
+
+        if (data.output) {
+          const atBottom = bigruOutputEl.scrollHeight - bigruOutputEl.scrollTop <= bigruOutputEl.clientHeight + 40;
+          bigruOutputEl.textContent = data.output;
+          if (atBottom) bigruOutputEl.scrollTop = bigruOutputEl.scrollHeight;
+        }
+
+        renderBigruTrainKpis(data.intent_history, data.ner_history);
+        renderBigruDualChart("bigruIntentChart", data.intent_history?.history || [], "#c84b31", "#2b6b3e");
+        renderBigruDualChart("bigruNerChart", data.ner_history?.history || [], "#9c5d0f", "#264d7a");
+
+        if (wasBigruTraining && !data.training) {
+          loadStatus();
+        }
+        wasBigruTraining = Boolean(data.training);
+      } catch {
+        // Silencioso si el servidor se reinicia
+      }
+    }
+
+    trainBigruBtn.addEventListener("click", async () => {
+      const mode = document.getElementById("bigruTrainMode").value;
+      const epochs = Number(document.getElementById("bigruEpochs").value) || 12;
+      const batchSize = Number(document.getElementById("bigruBatchSize").value) || 32;
+
+      trainBigruBtn.disabled = true;
+      bigruOutputEl.textContent = "Iniciando entrenamiento Bi-GRU...";
+      try {
+        const res = await fetch("/api/train_bigru", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ mode, epochs, batch_size: batchSize }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          bigruOutputEl.textContent = data.error || "No se pudo iniciar el entrenamiento.";
+          trainBigruBtn.disabled = false;
+        } else {
+          wasBigruTraining = true;
+        }
+        refreshBigruTrainStatus();
+      } catch (err) {
+        bigruOutputEl.textContent = "Error de conexión: " + err;
+        trainBigruBtn.disabled = false;
+      }
+    });
+
+    setInterval(refreshBigruTrainStatus, 1500);
+    refreshBigruTrainStatus();
   </script>
 </body>
 </html>
