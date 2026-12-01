@@ -1,24 +1,25 @@
 """
 Servidor web ligero (sin dependencias externas) para la interfaz gráfica
-del Sistema de Extracción y Síntesis de Pedidos de Restaurante.
+del Sistema de Extracción y Síntesis de Pedidos de Restaurante (Bi-GRU + CRF).
 
 Endpoints:
 - GET  /                       -> Interfaz web (src/ui/index.html)
-- GET  /api/status             -> Estado del modelo, vocabulario, estadísticas del dataset y métricas guardadas
+- GET  /api/status             -> Estado del modelo, vocabulario, estadísticas del dataset y métricas
 - POST /api/predict            -> Ejecuta OrderExtractionPipeline sobre {"texto": "..."}
-- POST /api/evaluate           -> Evalúa el modelo en data/dataset/test.json y guarda models_saved/eval_metrics.json
-- GET  /api/bigru_train_status -> Estado, consola en vivo e historial del entrenamiento Bi-GRU
-- POST /api/train_bigru        -> Entrena Etapa 1 (Intención), Etapa 2 (NER+CRF) o ambas y recarga el pipeline
+- POST /api/evaluate           -> Evalúa el modelo en data/dataset/test.json y guarda eval_metrics.json
+- GET  /api/bigru_train_status -> Estado, progreso (X/Y), consola en vivo e historiales de entrenamiento
+- POST /api/train_bigru        -> Entrena Etapa 1, Etapa 2 o Pipeline Completo (from scratch) y recarga pesos
 """
 
 import collections
 import json
 import os
+import re
+import subprocess
 import sys
 import threading
 import time
 import webbrowser
-import subprocess
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional
 
@@ -36,10 +37,10 @@ BIGRU_INTENT_HISTORY_PATH = os.path.join(MODELS_DIR, "bigru_intent_history.json"
 BIGRU_NER_HISTORY_PATH = os.path.join(MODELS_DIR, "bigru_ner_history.json")
 
 INTENT_CLASSES = ["pedido", "consulta", "reclamo", "saludo_otro"]
+EPOCH_REGEX = re.compile(r"Época\s+(\d+)/(\d+)", re.IGNORECASE)
 
 
 def compute_f_beta(precision: float, recall: float, beta: float) -> float:
-    """Calcula F_beta = ((1 + beta^2) * P * R) / (beta^2 * P + R)."""
     b2 = beta * beta
     denom = b2 * precision + recall
     if denom <= 0.0:
@@ -51,7 +52,6 @@ def compute_classification_metrics(
     cm: List[List[int]],
     labels: List[str],
 ) -> Dict[str, Any]:
-    """Calcula las 7 métricas de clasificación desde la matriz de confusión (One-vs-Rest + macro)."""
     total = sum(sum(row) for row in cm)
     correct = sum(cm[i][i] for i in range(len(labels)))
     accuracy = (correct / total) if total > 0 else 0.0
@@ -87,44 +87,61 @@ def compute_classification_metrics(
         }
 
     n_cls = max(1, len(labels))
-    macro_precision = sum(c["precision"] for c in per_class.values()) / n_cls
-    macro_recall = sum(c["recall"] for c in per_class.values()) / n_cls
-    macro_specificity = sum(c["specificity"] for c in per_class.values()) / n_cls
-    macro_f1 = sum(c["f1"] for c in per_class.values()) / n_cls
-    macro_f05 = sum(c["f0_5"] for c in per_class.values()) / n_cls
-    macro_f2 = sum(c["f2"] for c in per_class.values()) / n_cls
-
     return {
         "intent_accuracy": round(accuracy, 4),
         "intent_error_rate": round(error_rate, 4),
-        "intent_precision_macro": round(macro_precision, 4),
-        "intent_recall_macro": round(macro_recall, 4),
-        "intent_specificity_macro": round(macro_specificity, 4),
-        "intent_f1_macro": round(macro_f1, 4),
-        "intent_f0_5_macro": round(macro_f05, 4),
-        "intent_f2_macro": round(macro_f2, 4),
+        "intent_precision_macro": round(sum(c["precision"] for c in per_class.values()) / n_cls, 4),
+        "intent_recall_macro": round(sum(c["recall"] for c in per_class.values()) / n_cls, 4),
+        "intent_specificity_macro": round(sum(c["specificity"] for c in per_class.values()) / n_cls, 4),
+        "intent_f1_macro": round(sum(c["f1"] for c in per_class.values()) / n_cls, 4),
+        "intent_f0_5_macro": round(sum(c["f0_5"] for c in per_class.values()) / n_cls, 4),
+        "intent_f2_macro": round(sum(c["f2"] for c in per_class.values()) / n_cls, 4),
         "per_class": per_class,
     }
 
 
 class PipelineService:
-    """Gestiona la carga del pipeline PyTorch, entrenamiento Bi-GRU, estadísticas del dataset y evaluación."""
+    """Gestiona el pipeline Bi-GRU + CRF, estadísticas, evaluación y entrenamiento en vivo."""
 
     def __init__(self, device: str = "cpu"):
         self.device = device
         self.pipeline = None
         self.load_error: Optional[str] = None
-        self.lstm_process = None
-        self.lstm_output = ""
 
-        # Estado de entrenamiento Bi-GRU
+        self.bigru_lock = threading.Lock()
         self.bigru_training = False
-        self.bigru_stage = "Inactivo"
+        self.bigru_stage = "Listo para entrenar"
+        self.bigru_active_key = "idle"
         self.bigru_output = ""
         self.bigru_error: Optional[str] = None
-        self.bigru_lock = threading.Lock()
+        self.bigru_steps_done = 0
+        self.bigru_steps_total = 0
+        self.bigru_last_trained: Optional[str] = self._detect_last_trained()
 
         self._load_pipeline()
+
+    def _read_json_safe(self, path: str) -> Optional[Dict[str, Any]]:
+        if not os.path.exists(path):
+            return None
+        try:
+            with open(path, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            return None
+
+    def _detect_last_trained(self) -> Optional[str]:
+        candidates = []
+        for path in (BIGRU_INTENT_HISTORY_PATH, BIGRU_NER_HISTORY_PATH):
+            data = self._read_json_safe(path)
+            if data and data.get("updated_at"):
+                candidates.append(str(data["updated_at"]))
+        if candidates:
+            return max(candidates)
+        for model_file in ("ner_model.pt", "intent_model.pt"):
+            full = os.path.join(MODELS_DIR, model_file)
+            if os.path.exists(full):
+                return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(os.path.getmtime(full)))
+        return None
 
     def _load_pipeline(self) -> None:
         try:
@@ -136,19 +153,10 @@ class PipelineService:
             self.pipeline = None
             self.load_error = f"{type(exc).__name__}: {exc}"
 
-    def _read_json_safe(self, path: str) -> Optional[Dict[str, Any]]:
-        if not os.path.exists(path):
-            return None
-        try:
-            with open(path, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return None
-
     def get_status(self) -> Dict[str, Any]:
         stats: Dict[str, Any] = {
             "model_loaded": self.pipeline is not None,
-            "engine": "Bi-GRU + Bi-GRU-CRF (PyTorch)" if self.pipeline else "Sin PyTorch (instalar requirements.txt)",
+            "engine": "Bi-GRU + Bi-GRU-CRF (PyTorch)" if self.pipeline else "Motor PyTorch no cargado",
             "load_error": self.load_error,
             "device": self.device,
             "vocab_size": 0,
@@ -159,15 +167,13 @@ class PipelineService:
         }
 
         vocab_path = os.path.join(MODELS_DIR, "vocab.json")
-        if os.path.exists(vocab_path):
-            with open(vocab_path, "r", encoding="utf-8") as f:
-                vdata = json.load(f)
+        vdata = self._read_json_safe(vocab_path)
+        if vdata:
             t2i = vdata.get("token2id") or vdata.get("word2id") or {}
             stats["vocab_size"] = len(t2i)
 
-        if os.path.exists(ONTOLOGY_PATH):
-            with open(ONTOLOGY_PATH, "r", encoding="utf-8") as f:
-                ont = json.load(f)
+        ont = self._read_json_safe(ONTOLOGY_PATH)
+        if ont:
             stats["menu_products"] = sum(
                 len(items) for items in ont.get("categorias", {}).values()
             )
@@ -175,9 +181,8 @@ class PipelineService:
         bio_counter: collections.Counter = collections.Counter()
         for split_name in ("train", "val", "test"):
             spath = os.path.join(DATASET_DIR, f"{split_name}.json")
-            if os.path.exists(spath):
-                with open(spath, "r", encoding="utf-8") as f:
-                    data = json.load(f)
+            data = self._read_json_safe(spath)
+            if isinstance(data, list):
                 intents = dict(collections.Counter(d.get("intencion", "desconocida") for d in data))
                 gold_count = sum(1 for d in data if "id" in d)
                 stats["splits"][split_name] = {
@@ -197,22 +202,55 @@ class PipelineService:
         return stats
 
     def get_bigru_train_status(self) -> Dict[str, Any]:
+        intent_hist = self._read_json_safe(BIGRU_INTENT_HISTORY_PATH)
+        ner_hist = self._read_json_safe(BIGRU_NER_HISTORY_PATH)
+
         with self.bigru_lock:
+            done = self.bigru_steps_done
+            total = self.bigru_steps_total
+            if not self.bigru_training and total == 0:
+                i_ep = int((intent_hist or {}).get("epochs_completed") or 0)
+                n_ep = int((ner_hist or {}).get("epochs_completed") or 0)
+                if i_ep + n_ep > 0:
+                    done = i_ep + n_ep
+                    total = done
+            pct = round((done / total) * 100) if total > 0 else 0
             return {
                 "ok": True,
                 "training": self.bigru_training,
                 "stage": self.bigru_stage,
+                "active_key": self.bigru_active_key,
                 "error": self.bigru_error,
+                "steps_done": done,
+                "steps_total": total,
+                "progress_pct": min(100, pct),
+                "last_trained_at": self.bigru_last_trained,
                 "output": self.bigru_output[-8000:],
                 "model_loaded": self.pipeline is not None,
-                "intent_history": self._read_json_safe(BIGRU_INTENT_HISTORY_PATH),
-                "ner_history": self._read_json_safe(BIGRU_NER_HISTORY_PATH),
+                "intent_history": intent_hist,
+                "ner_history": ner_hist,
             }
 
-    def train_bigru(self, mode: str = "both", epochs: int = 12, batch_size: int = 32) -> Dict[str, Any]:
+    def train_bigru(
+        self,
+        mode: str = "both",
+        epochs: int = 12,
+        batch_size: int = 32,
+        lr: float = 0.001,
+    ) -> Dict[str, Any]:
         mode = str(mode).strip().lower()
         if mode not in ("both", "intent", "ner"):
             return {"ok": False, "error": "Modo inválido. Usa 'both', 'intent' o 'ner'."}
+
+        epochs = max(1, min(int(epochs), 100))
+        batch_size = max(4, min(int(batch_size), 256))
+        lr = max(1e-6, min(float(lr), 1.0))
+
+        steps = []
+        if mode in ("both", "intent"):
+            steps.append(("intent", "Etapa 1 · Intención (Bi-GRU)", os.path.join(CURRENT_DIR, "train_intent.py")))
+        if mode in ("both", "ner"):
+            steps.append(("ner", "Etapa 2 · Entidades NER (Bi-GRU + CRF)", os.path.join(CURRENT_DIR, "train_ner.py")))
 
         with self.bigru_lock:
             if self.bigru_training:
@@ -220,23 +258,19 @@ class PipelineService:
             self.bigru_training = True
             self.bigru_error = None
             self.bigru_output = ""
-            self.bigru_stage = "Preparando entrenamiento..."
-
-        epochs = max(1, min(int(epochs), 100))
-        batch_size = max(4, min(int(batch_size), 256))
-
-        steps = []
-        if mode in ("both", "intent"):
-            steps.append(("Etapa 1 · Intención (Bi-GRU)", os.path.join(CURRENT_DIR, "train_intent.py")))
-        if mode in ("both", "ner"):
-            steps.append(("Etapa 2 · Entidades NER (Bi-GRU + CRF)", os.path.join(CURRENT_DIR, "train_ner.py")))
+            self.bigru_steps_done = 0
+            self.bigru_steps_total = epochs * len(steps)
+            self.bigru_stage = "Iniciando entrenamiento..."
+            self.bigru_active_key = steps[0][0]
 
         def run_worker() -> None:
             env = dict(os.environ)
             env["PYTHONIOENCODING"] = "utf-8"
             all_ok = True
+            completed_offset = 0
+
             try:
-                for label, script_path in steps:
+                for step_key, label, script_path in steps:
                     if not os.path.exists(script_path):
                         with self.bigru_lock:
                             self.bigru_error = f"No se encontró el script {script_path}"
@@ -245,6 +279,7 @@ class PipelineService:
                         break
 
                     with self.bigru_lock:
+                        self.bigru_active_key = step_key
                         self.bigru_stage = f"Entrenando {label}..."
                         self.bigru_output += f"\n================ {label} ================\n"
 
@@ -257,6 +292,8 @@ class PipelineService:
                             str(epochs),
                             "--batch-size",
                             str(batch_size),
+                            "--lr",
+                            str(lr),
                         ],
                         cwd=PROJECT_ROOT,
                         env=env,
@@ -267,10 +304,17 @@ class PipelineService:
                         errors="replace",
                         bufsize=1,
                     )
+
                     if proc.stdout:
                         for line in proc.stdout:
+                            match = EPOCH_REGEX.search(line)
                             with self.bigru_lock:
                                 self.bigru_output += line
+                                if match:
+                                    cur_ep = int(match.group(1))
+                                    self.bigru_steps_done = min(
+                                        self.bigru_steps_total, completed_offset + cur_ep
+                                    )
 
                     ret = proc.wait()
                     if ret != 0:
@@ -280,14 +324,21 @@ class PipelineService:
                         all_ok = False
                         break
 
+                    completed_offset += epochs
+                    with self.bigru_lock:
+                        self.bigru_steps_done = min(self.bigru_steps_total, completed_offset)
+
                 if all_ok:
                     with self.bigru_lock:
-                        self.bigru_stage = "Recargando modelos Bi-GRU en memoria..."
+                        self.bigru_stage = "Recargando modelos en memoria..."
                         self.bigru_output += "\n[SISTEMA] Recargando pesos entrenados en el Analizador...\n"
                     self._load_pipeline()
+                    now_str = time.strftime("%Y-%m-%d %H:%M:%S")
                     with self.bigru_lock:
                         if self.pipeline is not None:
                             self.bigru_stage = "Entrenamiento completado"
+                            self.bigru_last_trained = now_str
+                            self.bigru_steps_done = self.bigru_steps_total
                             self.bigru_output += "[SISTEMA] Modelos Bi-GRU actualizados y listos.\n"
                         else:
                             self.bigru_error = f"Entrenado, pero falló la recarga: {self.load_error}"
@@ -304,51 +355,10 @@ class PipelineService:
             finally:
                 with self.bigru_lock:
                     self.bigru_training = False
+                    self.bigru_active_key = "idle"
 
         threading.Thread(target=run_worker, daemon=True).start()
         return {"ok": True, "message": "Entrenamiento Bi-GRU iniciado."}
-
-    def predict_lstm(self, texto: str) -> Dict[str, Any]:
-        lstm_dir = os.path.join(PROJECT_ROOT, "lstm")
-        script = os.path.join(lstm_dir, "prediccion_lstm.py")
-        outputs_dir = os.path.join(lstm_dir, "salidas")
-        required = ["modelo_lstm.keras", "metadata_lstm.json", "tokenizador_entrada.json", "tokenizador_salida.json"]
-
-        if not os.path.exists(script):
-            return {"ok": False, "error": "No se encontró lstm/prediccion_lstm.py"}
-        if not all(os.path.exists(os.path.join(outputs_dir, name)) for name in required):
-            return {"ok": False, "error": "Entrena el modelo LSTM antes de realizar una predicción."}
-        with open(os.path.join(outputs_dir, "metadata_lstm.json"), "r", encoding="utf-8") as f:
-            metadata = json.load(f)
-        if metadata.get("architecture_version") != 2:
-            return {
-                "ok": False,
-                "error": "El modelo LSTM guardado es de una versión anterior. Vuelve a entrenarlo antes de predecir.",
-            }
-
-        t0 = time.perf_counter()
-        try:
-            completed = subprocess.run(
-                [sys.executable, script, "--texto", texto],
-                cwd=PROJECT_ROOT,
-                capture_output=True,
-                text=True,
-                timeout=60,
-                check=False,
-            )
-        except Exception as exc:
-            return {"ok": False, "error": f"Error ejecutando el modelo LSTM: {exc}"}
-
-        if completed.returncode != 0:
-            error = (completed.stderr or completed.stdout or "Error desconocido").strip()
-            return {"ok": False, "error": error[-3000:]}
-
-        return {
-            "ok": True,
-            "texto": texto,
-            "comanda": completed.stdout.strip(),
-            "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
-        }
 
     def predict(self, texto: str) -> Dict[str, Any]:
         t0 = time.perf_counter()
@@ -357,14 +367,12 @@ class PipelineService:
                 "ok": False,
                 "error": (
                     "El modelo PyTorch no está cargado en este entorno. "
-                    f"Detalle: {self.load_error}. "
-                    "Instala dependencias con: pip install -r requirements.txt"
+                    f"Detalle: {self.load_error}."
                 ),
             }
 
         res = self.pipeline.process(texto)
-        latency_ms = round((time.perf_counter() - t0) * 1000, 2)
-        res["latency_ms"] = latency_ms
+        res["latency_ms"] = round((time.perf_counter() - t0) * 1000, 2)
         res["ok"] = True
         return res
 
@@ -372,10 +380,7 @@ class PipelineService:
         if self.pipeline is None:
             return {
                 "ok": False,
-                "error": (
-                    "No se puede ejecutar la evaluación porque PyTorch no está instalado. "
-                    f"Detalle: {self.load_error}"
-                ),
+                "error": f"El modelo no está cargado. Detalle: {self.load_error}",
             }
 
         test_path = os.path.join(DATASET_DIR, "test.json")
@@ -465,13 +470,6 @@ class PipelineService:
         except Exception:
             ner_f1 = None
 
-        ner_tok_acc = round(bio_tok_ok / max(1, bio_tok_tot), 4)
-        json_em = round(json_exact_matches / max(1, total_orders), 4)
-        order_em = round(order_exact_matches / max(1, total_orders), 4)
-        text_reduction = round(
-            (total_chars_orig - total_chars_order) / max(1, total_chars_orig), 4
-        )
-
         metrics = {
             "evaluated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "test_samples": len(test_data),
@@ -480,10 +478,10 @@ class PipelineService:
             "confusion_labels": INTENT_CLASSES,
             "confusion_matrix": cm,
             "ner_f1_strict": ner_f1,
-            "ner_token_accuracy": ner_tok_acc,
-            "json_exact_match": json_em,
-            "order_exact_match": order_em,
-            "text_reduction": text_reduction,
+            "ner_token_accuracy": round(bio_tok_ok / max(1, bio_tok_tot), 4),
+            "json_exact_match": round(json_exact_matches / max(1, total_orders), 4),
+            "order_exact_match": round(order_exact_matches / max(1, total_orders), 4),
+            "text_reduction": round((total_chars_orig - total_chars_order) / max(1, total_chars_orig), 4),
             "avg_latency_ms": avg_latency_ms,
         }
 
@@ -492,98 +490,6 @@ class PipelineService:
             json.dump(metrics, f, ensure_ascii=False, indent=2)
 
         return {"ok": True, "eval_metrics": metrics}
-
-    def get_lstm_status(self) -> Dict[str, Any]:
-        lstm_dir = os.path.join(PROJECT_ROOT, "lstm")
-        outputs_dir = os.path.join(lstm_dir, "salidas")
-        required = ["modelo_lstm.keras", "metadata_lstm.json", "tokenizador_entrada.json", "tokenizador_salida.json"]
-        metadata_path = os.path.join(outputs_dir, "metadata_lstm.json")
-        metadata = {}
-        if os.path.exists(metadata_path):
-            with open(metadata_path, "r", encoding="utf-8") as f:
-                metadata = json.load(f)
-        model_ready = (
-            all(os.path.exists(os.path.join(outputs_dir, name)) for name in required)
-            and metadata.get("architecture_version") == 2
-        )
-        training = self.lstm_process is not None and self.lstm_process.poll() is None
-
-        return {
-            "ok": True,
-            "model_ready": model_ready,
-            "training": training,
-            "train_script": os.path.exists(os.path.join(lstm_dir, "entrenar_lstm.py")),
-            "output": self.lstm_output[-4000:],
-        }
-
-    def train_lstm(self, epochs: int = 40, batch_size: int = 32) -> Dict[str, Any]:
-        lstm_dir = os.path.join(PROJECT_ROOT, "lstm")
-        script = os.path.join(lstm_dir, "entrenar_lstm.py")
-        if not os.path.exists(script):
-            return {"ok": False, "error": "No se encontró lstm/entrenar_lstm.py"}
-        if self.lstm_process is not None and self.lstm_process.poll() is None:
-            return {"ok": False, "error": "Ya hay un entrenamiento LSTM en ejecución."}
-
-        epochs = max(1, min(int(epochs), 200))
-        batch_size = max(1, min(int(batch_size), 256))
-        self.lstm_output = ""
-        self.lstm_process = subprocess.Popen(
-            [sys.executable, script, "--epochs", str(epochs), "--batch-size", str(batch_size)],
-            cwd=PROJECT_ROOT,
-            stdout=subprocess.PIPE,
-            stderr=subprocess.STDOUT,
-            text=True,
-            bufsize=1,
-        )
-
-        def capture_output() -> None:
-            if self.lstm_process and self.lstm_process.stdout:
-                for line in self.lstm_process.stdout:
-                    self.lstm_output += line
-
-        threading.Thread(target=capture_output, daemon=True).start()
-        return {"ok": True, "message": "Entrenamiento LSTM iniciado."}
-
-    def get_lstm_metrics(self) -> Dict[str, Any]:
-        lstm_dir = os.path.join(PROJECT_ROOT, "lstm")
-        outputs_dir = os.path.join(lstm_dir, "salidas")
-        metadata_path = os.path.join(outputs_dir, "metadata_lstm.json")
-        history_path = os.path.join(outputs_dir, "historial_lstm.json")
-
-        metadata = {}
-        history = {}
-        if os.path.exists(metadata_path):
-            with open(metadata_path, "r", encoding="utf-8") as f:
-                metadata = json.load(f)
-        if os.path.exists(history_path):
-            with open(history_path, "r", encoding="utf-8") as f:
-                history = json.load(f)
-
-        test_samples = 0
-        test_path = os.path.join(DATASET_DIR, "test.json")
-        if os.path.exists(test_path):
-            with open(test_path, "r", encoding="utf-8") as f:
-                test_samples = len(json.load(f))
-
-        history_data = history.get("history", {})
-        losses = history_data.get("loss", [])
-        val_losses = history_data.get("val_loss", [])
-        accuracies = history_data.get("accuracy", [])
-        val_accuracies = history_data.get("val_accuracy", [])
-
-        return {
-            "ok": True,
-            "available": bool(history),
-            "metadata": metadata,
-            "history": history,
-            "test_samples": test_samples,
-            "final_loss": losses[-1] if losses else None,
-            "final_val_loss": val_losses[-1] if val_losses else None,
-            "final_accuracy": accuracies[-1] if accuracies else None,
-            "final_val_accuracy": val_accuracies[-1] if val_accuracies else None,
-            "validation_exact_match": history.get("validation_exact_match"),
-            "test_exact_match": history.get("test_exact_match"),
-        }
 
 
 def create_handler(service: PipelineService):
@@ -621,20 +527,13 @@ def create_handler(service: PipelineService):
                 self._send_json(service.get_bigru_train_status())
                 return
 
-            if self.path == "/api/lstm_status":
-                self._send_json(service.get_lstm_status())
-                return
-
-            if self.path == "/api/lstm_metrics":
-                self._send_json(service.get_lstm_metrics())
-                return
-
             self.send_error(404, "Ruta no encontrada")
 
         def do_POST(self) -> None:
+            content_len = int(self.headers.get("Content-Length", 0))
+            raw = self.rfile.read(content_len) if content_len > 0 else b""
+
             if self.path == "/api/predict":
-                content_len = int(self.headers.get("Content-Length", 0))
-                raw = self.rfile.read(content_len)
                 try:
                     data = json.loads(raw.decode("utf-8"))
                 except Exception:
@@ -647,66 +546,28 @@ def create_handler(service: PipelineService):
                     return
 
                 result = service.predict(texto)
-                status = 200 if result.get("ok") else 503
-                self._send_json(result, status=status)
+                self._send_json(result, status=200 if result.get("ok") else 503)
                 return
 
             if self.path == "/api/evaluate":
                 result = service.evaluate_test_set()
-                status = 200 if result.get("ok") else 503
-                self._send_json(result, status=status)
+                self._send_json(result, status=200 if result.get("ok") else 503)
                 return
 
             if self.path == "/api/train_bigru":
-                content_len = int(self.headers.get("Content-Length", 0))
-                raw = self.rfile.read(content_len)
                 try:
                     data = json.loads(raw.decode("utf-8")) if raw else {}
                 except Exception:
                     self._send_json({"ok": False, "error": "JSON inválido"}, status=400)
                     return
 
-                mode = data.get("mode", "both")
-                epochs = data.get("epochs", 12)
-                batch_size = data.get("batch_size", 32)
-                result = service.train_bigru(mode=mode, epochs=epochs, batch_size=batch_size)
-                status = 200 if result.get("ok") else 409
-                self._send_json(result, status=status)
-                return
-
-            if self.path == "/api/train_lstm":
-                content_len = int(self.headers.get("Content-Length", 0))
-                raw = self.rfile.read(content_len)
-                try:
-                    data = json.loads(raw.decode("utf-8"))
-                except Exception:
-                    self._send_json({"ok": False, "error": "JSON inválido"}, status=400)
-                    return
-
-                epochs = data.get("epochs", 40)
-                batch_size = data.get("batch_size", 32)
-                result = service.train_lstm(epochs=epochs, batch_size=batch_size)
-                status = 200 if result.get("ok") else 503
-                self._send_json(result, status=status)
-                return
-
-            if self.path == "/api/predict_lstm":
-                content_len = int(self.headers.get("Content-Length", 0))
-                raw = self.rfile.read(content_len)
-                try:
-                    data = json.loads(raw.decode("utf-8"))
-                except Exception:
-                    self._send_json({"ok": False, "error": "JSON inválido"}, status=400)
-                    return
-
-                texto = str(data.get("texto", "")).strip()
-                if not texto:
-                    self._send_json({"ok": False, "error": "Ingresa un mensaje para analizar."}, status=400)
-                    return
-
-                result = service.predict_lstm(texto)
-                status = 200 if result.get("ok") else 503
-                self._send_json(result, status=status)
+                result = service.train_bigru(
+                    mode=data.get("mode", "both"),
+                    epochs=data.get("epochs", 12),
+                    batch_size=data.get("batch_size", 32),
+                    lr=data.get("lr", 0.001),
+                )
+                self._send_json(result, status=200 if result.get("ok") else 409)
                 return
 
             self.send_error(404, "Ruta no encontrada")
@@ -728,7 +589,7 @@ def launch_web_ui(
     print("  INTERFAZ WEB · SISTEMA DE SÍNTESIS DE PEDIDOS (Bi-GRU + CRF)")
     print("=" * 65)
     print(f"  URL local   : {url}")
-    print(f"  Motor       : {'Bi-GRU + CRF activo' if service.pipeline else 'Pendiente (instalar torch)'}")
+    print(f"  Motor       : {'Bi-GRU + CRF activo' if service.pipeline else 'Error al cargar pesos'}")
     print("  Presiona Ctrl+C para detener el servidor.")
     print("=" * 65)
 

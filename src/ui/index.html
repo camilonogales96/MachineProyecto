@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestor de Pedidos · Síntesis NLP</title>
+  <title>Gestor de Pedidos · Bi-GRU + CRF</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -52,7 +52,6 @@
       padding: 28px 24px 60px;
     }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -70,7 +69,6 @@
       font-weight: 700;
       letter-spacing: -0.02em;
       margin: 0 0 4px;
-      color: var(--ink);
     }
 
     .brand p {
@@ -102,12 +100,11 @@
       width: 9px;
       height: 9px;
       border-radius: 50%;
-      background: #c84b31;
+      background: var(--accent);
     }
     .dot.ok { background: var(--basil); box-shadow: 0 0 0 3px rgba(43, 107, 62, 0.18); }
     .dot.warn { background: var(--amber); box-shadow: 0 0 0 3px rgba(156, 93, 15, 0.18); }
 
-    /* Tabs */
     .tabs {
       display: inline-flex;
       background: var(--bg-subtle);
@@ -123,7 +120,7 @@
       font-family: inherit;
       font-size: 0.86rem;
       font-weight: 600;
-      padding: 7px 14px;
+      padding: 7px 15px;
       border-radius: 8px;
       cursor: pointer;
       transition: all 0.18s ease;
@@ -135,7 +132,6 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* Alert Banner */
     .banner {
       display: none;
       padding: 13px 16px;
@@ -147,25 +143,9 @@
       color: #6b3d06;
     }
     .banner.visible { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
-    .banner code {
-      font-family: "JetBrains Mono", monospace;
-      background: rgba(255, 255, 255, 0.7);
-      padding: 2px 6px;
-      border-radius: 5px;
-      font-size: 0.82rem;
-    }
 
-    /* Main Grid */
-    .workspace {
-      display: grid;
-      grid-template-columns: minmax(320px, 1.05fr) minmax(340px, 1fr);
-      gap: 24px;
-      align-items: start;
-    }
-
-    @media (max-width: 920px) {
-      .workspace { grid-template-columns: 1fr; }
-    }
+    .view-section { display: none; }
+    .view-section.active { display: block; }
 
     .panel {
       background: var(--paper);
@@ -182,11 +162,30 @@
       gap: 10px;
       flex-wrap: wrap;
       margin: 0 0 14px;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
       color: var(--ink-muted);
+    }
+
+    .panel-subtitle {
+      font-weight: 500;
+      text-transform: none;
+      letter-spacing: 0;
+      font-size: 0.82rem;
+      color: var(--ink-muted);
+    }
+
+    .workspace {
+      display: grid;
+      grid-template-columns: minmax(320px, 1.05fr) minmax(340px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 920px) {
+      .workspace { grid-template-columns: 1fr; }
     }
 
     textarea {
@@ -224,14 +223,13 @@
       color: #fff;
       border: none;
       border-radius: 10px;
-      padding: 11px 20px;
+      padding: 11px 22px;
       font-family: inherit;
       font-size: 0.92rem;
       font-weight: 600;
       cursor: pointer;
       transition: transform 0.12s ease, background 0.16s ease;
     }
-
     .btn-primary:hover { background: var(--accent-dark); }
     .btn-primary:active { transform: translateY(1px); }
     .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
@@ -258,11 +256,7 @@
       color: var(--ink-muted);
     }
 
-    .chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-    }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .chip {
       border: 1px solid var(--border);
@@ -276,20 +270,13 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
+    .chip:hover { border-color: var(--accent); background: #fff; color: var(--accent-dark); }
 
-    .chip:hover {
-      border-color: var(--accent);
-      background: #fff;
-      color: var(--accent-dark);
-    }
-
-    /* Order Slip */
     .ticket {
       background: #fffefb;
       border: 1.5px solid var(--ink);
       border-radius: 12px;
       padding: 20px;
-      position: relative;
       box-shadow: var(--shadow-md);
       margin-bottom: 18px;
     }
@@ -320,7 +307,6 @@
       letter-spacing: 0.04em;
       text-transform: uppercase;
     }
-
     .intent-pedido { background: var(--basil-bg); color: var(--basil); }
     .intent-consulta { background: var(--slate-bg); color: var(--slate); }
     .intent-reclamo { background: var(--crimson-bg); color: var(--crimson); }
@@ -330,7 +316,6 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 1.12rem;
       font-weight: 600;
-      color: var(--ink);
       margin: 4px 0 8px;
       word-break: break-word;
     }
@@ -345,13 +330,7 @@
       margin-top: 12px;
     }
 
-    /* BIO Tokens */
-    .bio-ribbon {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
+    .bio-ribbon { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
     .tok {
       display: inline-flex;
@@ -363,7 +342,6 @@
       background: var(--bg);
       font-size: 0.84rem;
     }
-
     .tok .tag {
       font-family: "JetBrains Mono", monospace;
       font-size: 0.65rem;
@@ -371,14 +349,12 @@
       margin-top: 2px;
       opacity: 0.85;
     }
-
     .tok-PRODUCTO { background: var(--basil-bg); border-color: #b4d8be; color: var(--basil); }
     .tok-CANTIDAD, .tok-UNIDAD { background: var(--amber-bg); border-color: #eccd98; color: var(--amber); }
     .tok-EXCLUSION, .tok-NEGACION { background: var(--crimson-bg); border-color: #ebb7b7; color: var(--crimson); }
     .tok-INGREDIENTE, .tok-MODIFICACION { background: var(--slate-bg); border-color: #b9d2eb; color: var(--slate); }
     .tok-SUST_DE, .tok-SUST_A { background: var(--plum-bg); border-color: #d8b9da; color: var(--plum); }
 
-    /* JSON */
     pre.json-box {
       margin: 0;
       padding: 14px;
@@ -388,10 +364,9 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 0.8rem;
       overflow-x: auto;
-      max-height: 280px;
+      max-height: 290px;
     }
 
-    /* Queue */
     .queue-list {
       margin-top: 14px;
       display: flex;
@@ -418,7 +393,6 @@
     .queue-item:hover { border-color: var(--accent); background: #fff; }
     .queue-item .q-text {
       font-size: 0.84rem;
-      color: var(--ink);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -427,18 +401,12 @@
 
     .empty-state {
       text-align: center;
-      padding: 28px 16px;
+      padding: 26px 16px;
       color: var(--ink-muted);
       font-size: 0.9rem;
     }
 
-    /* Telemetry View & Charts */
-    .telemetry-view { display: none; }
-    .telemetry-view.active { display: block; }
-    .workspace-view.hidden { display: none; }
-    .lstm-view { display: none; }
-    .lstm-view.active { display: block; }
-
+    /* Dataset & Metrics */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -453,7 +421,6 @@
       padding: 18px;
       box-shadow: var(--shadow-sm);
     }
-
     .kpi-card .label {
       font-size: 0.76rem;
       font-weight: 700;
@@ -461,14 +428,12 @@
       letter-spacing: 0.05em;
       color: var(--ink-muted);
     }
-
     .kpi-card .value {
       font-family: "Fraunces", Georgia, serif;
       font-size: 1.85rem;
       font-weight: 700;
       margin-top: 4px;
     }
-
     .kpi-card .sub {
       font-size: 0.8rem;
       color: var(--ink-muted);
@@ -481,7 +446,6 @@
       gap: 20px;
       margin-bottom: 22px;
     }
-
     @media (max-width: 920px) {
       .charts-grid { grid-template-columns: 1fr; }
     }
@@ -494,19 +458,8 @@
       font-size: 0.8rem;
       color: var(--ink-muted);
     }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 3px;
-      display: inline-block;
-    }
+    .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+    .legend-swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
 
     .donut-wrap {
       display: flex;
@@ -516,14 +469,7 @@
       flex-wrap: wrap;
       padding: 8px 0;
     }
-
-    .donut-stats {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-      min-width: 190px;
-    }
-
+    .donut-stats { display: flex; flex-direction: column; gap: 10px; min-width: 190px; }
     .donut-stat-row {
       display: flex;
       justify-content: space-between;
@@ -542,45 +488,8 @@
       margin-bottom: 10px;
       font-size: 0.84rem;
     }
-
-    .bar-track {
-      height: 11px;
-      background: var(--bg-subtle);
-      border-radius: 999px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      transition: width 0.35s ease;
-    }
-
-    /* Confusion Matrix */
-    .cm-table {
-      width: 100%;
-      border-collapse: separate;
-      border-spacing: 5px;
-      font-size: 0.8rem;
-      text-align: center;
-    }
-
-    .cm-table th {
-      font-weight: 700;
-      color: var(--ink-muted);
-      padding: 6px 4px;
-      font-size: 0.74rem;
-      text-transform: uppercase;
-    }
-
-    .cm-cell {
-      border-radius: 8px;
-      padding: 12px 6px;
-      font-family: "JetBrains Mono", monospace;
-      font-weight: 600;
-      font-size: 0.9rem;
-      border: 1px solid rgba(30, 26, 23, 0.08);
-    }
+    .bar-track { height: 11px; background: var(--bg-subtle); border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
 
     .eval-header {
       display: flex;
@@ -589,11 +498,6 @@
       gap: 12px;
       flex-wrap: wrap;
       margin-bottom: 18px;
-    }
-
-    .eval-status-msg {
-      font-size: 0.84rem;
-      color: var(--ink-muted);
     }
 
     .acc-err-bar {
@@ -605,7 +509,6 @@
       background: var(--bg-subtle);
       margin: 10px 0 8px;
     }
-
     .acc-seg {
       background: var(--basil);
       color: #fff;
@@ -615,10 +518,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      white-space: nowrap;
-      overflow: hidden;
     }
-
     .err-seg {
       background: var(--crimson);
       color: #fff;
@@ -628,18 +528,9 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      white-space: nowrap;
-      overflow: hidden;
     }
 
-    .beta-controls {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-      font-size: 0.82rem;
-    }
-
+    .beta-controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
     .beta-input {
       width: 72px;
       padding: 5px 8px;
@@ -648,9 +539,7 @@
       font-family: "JetBrains Mono", monospace;
       font-size: 0.82rem;
       background: #fff;
-      color: var(--ink);
     }
-
     .beta-pill {
       border: 1px solid var(--border);
       background: var(--bg);
@@ -662,88 +551,147 @@
       font-weight: 600;
       cursor: pointer;
     }
-
     .beta-pill.active, .beta-pill:hover {
       border-color: var(--plum);
       background: var(--plum-bg);
       color: var(--plum);
     }
 
-    .metrics-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.8rem;
-      margin-top: 8px;
-    }
-
+    .metrics-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; margin-top: 8px; }
     .metrics-table th, .metrics-table td {
       padding: 8px 6px;
       border-bottom: 1px solid var(--border);
       text-align: right;
       font-family: "JetBrains Mono", monospace;
     }
-
     .metrics-table th:first-child, .metrics-table td:first-child {
       text-align: left;
       font-family: "Plus Jakarta Sans", sans-serif;
       font-weight: 600;
     }
+    .metrics-table th { color: var(--ink-muted); font-size: 0.72rem; text-transform: uppercase; }
+    .metrics-table tr.macro-row td { font-weight: 700; background: var(--bg); border-top: 1.5px solid var(--ink); }
 
-    .metrics-table th {
-      color: var(--ink-muted);
-      font-size: 0.72rem;
-      text-transform: uppercase;
-    }
-
-    .metrics-table tr.macro-row td {
-      font-weight: 700;
-      background: var(--bg);
-      border-top: 1.5px solid var(--ink);
-    }
-
-    .lstm-subtabs { display: flex; gap: 8px; margin-bottom: 18px; }
-    .lstm-subtab { border: 1px solid var(--border); background: var(--paper); color: var(--ink-muted); padding: 8px 12px; border-radius: 999px; font-family: inherit; font-weight: 700; cursor: pointer; }
-    .lstm-subtab.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
-    .lstm-subview { display: none; }
-    .lstm-subview.active { display: block; }
-    .lstm-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
-    .lstm-kpi { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--paper); }
-    .lstm-kpi span { display: block; color: var(--ink-muted); font-size: 0.75rem; text-transform: uppercase; }
-    .lstm-kpi strong { display: block; margin-top: 5px; font-family: "JetBrains Mono", monospace; font-size: 1.15rem; }
-    .lstm-chart { height: 260px; display: flex; align-items: flex-end; gap: 5px; overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; padding: 22px 12px 14px; background: var(--paper); }
-    .lstm-chart-column { flex: 1 0 18px; min-width: 18px; height: 210px; display: flex; align-items: flex-end; position: relative; }
-    .lstm-bar { width: 44%; border-radius: 5px 5px 0 0; position: absolute; bottom: 0; }
-    .lstm-bar.loss { left: 4%; background: var(--accent); }
-    .lstm-bar.val-loss { right: 4%; background: var(--slate); }
-    .lstm-chart-label { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: 0.62rem; color: var(--ink-muted); }
-
-    .bigru-train-view { display: none; }
-    .bigru-train-view.active { display: block; }
-    .train-controls {
-      display: grid;
-      grid-template-columns: 1.5fr 1fr 1fr;
-      gap: 12px;
-      margin: 14px 0 16px;
-    }
-    @media (max-width: 720px) {
-      .train-controls { grid-template-columns: 1fr; }
-    }
-    .train-controls label {
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: var(--ink-muted);
-    }
-    .train-controls select,
-    .train-controls input {
-      width: 100%;
-      margin-top: 6px;
-      padding: 9px 10px;
-      border: 1px solid var(--border);
+    .cm-table { width: 100%; border-collapse: separate; border-spacing: 5px; font-size: 0.8rem; text-align: center; }
+    .cm-table th { font-weight: 700; color: var(--ink-muted); padding: 6px 4px; font-size: 0.74rem; text-transform: uppercase; }
+    .cm-cell {
       border-radius: 8px;
-      background: var(--paper);
+      padding: 12px 6px;
+      font-family: "JetBrains Mono", monospace;
+      font-weight: 600;
+      font-size: 0.9rem;
+      border: 1px solid rgba(30, 26, 23, 0.08);
+    }
+
+    /* Training Controls & Neural Graph */
+    .train-bar {
+      display: grid;
+      grid-template-columns: 2.2fr 1fr 1fr 1fr auto;
+      gap: 14px;
+      align-items: end;
+      margin-bottom: 18px;
+    }
+    @media (max-width: 900px) {
+      .train-bar { grid-template-columns: 1fr 1fr; }
+    }
+
+    .field-group label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .field-group select,
+    .field-group input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #fcfaf5;
       color: var(--ink);
       font-family: inherit;
-      font-size: 0.9rem;
+      font-size: 0.92rem;
+    }
+
+    .field-group select:focus,
+    .field-group input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.86rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+    .progress-meta .pct-label {
+      font-family: "JetBrains Mono", monospace;
+      color: var(--ink-muted);
+    }
+
+    .progress-track {
+      height: 11px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--accent) 0%, #9b5b2a 50%, var(--basil) 100%);
+      transition: width 0.35s ease;
+    }
+
+    .nn-wrap {
+      width: 100%;
+      overflow-x: auto;
+      padding: 6px 0;
+    }
+
+    .nn-node {
+      transition: transform 0.25s ease, filter 0.25s ease;
+    }
+    .nn-layer-active circle {
+      filter: drop-shadow(0 0 8px rgba(200, 75, 49, 0.55));
+      stroke-width: 2.8 !important;
+    }
+    .nn-edge {
+      stroke: #c9bfb0;
+      stroke-width: 0.9;
+      opacity: 0.45;
+      transition: stroke 0.25s ease, opacity 0.25s ease;
+    }
+    .nn-edge.active {
+      stroke: var(--accent);
+      opacity: 0.85;
+      stroke-width: 1.3;
+    }
+    @keyframes backpropFlow {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 24; }
+    }
+    .nn-backprop-path {
+      fill: none;
+      stroke: #d48272;
+      stroke-width: 1.5;
+      stroke-dasharray: 5 4;
+      opacity: 0.65;
+      transition: stroke 0.25s ease, opacity 0.25s ease;
+    }
+    .nn-backprop-path.active {
+      stroke: var(--accent);
+      stroke-width: 2.2;
+      opacity: 1;
+      animation: backpropFlow 0.7s linear infinite;
     }
   </style>
 </head>
@@ -761,27 +709,25 @@
         </div>
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tab="workspace" type="button">Analizador</button>
-          <button class="tab-btn" data-tab="bigru-train" type="button">Entrenar Bi-GRU</button>
           <button class="tab-btn" data-tab="telemetry" type="button">Dataset y Modelo</button>
-          <button class="tab-btn" data-tab="lstm" type="button">LSTM</button>
+          <button class="tab-btn" data-tab="training" type="button">Entrenamiento</button>
         </div>
       </div>
     </header>
 
     <div class="banner" id="warningBanner">
       <span id="warningText"></span>
-      <span>Ejecuta <code>pip install -r requirements.txt</code> y reinicia <code>python src/main.py</code>.</span>
+      <span>Verifica los pesos en <code>models_saved/</code> o ejecuta el entrenamiento desde la pestaña <strong>Entrenamiento</strong>.</span>
     </div>
 
-    <!-- TAB 1: WORKSPACE -->
-    <main class="workspace-view" id="workspaceView">
+    <!-- TAB 1: ANALIZADOR -->
+    <main class="view-section active" id="workspaceView">
       <div class="workspace">
-        <!-- Left column: Input + Examples + History -->
         <section>
           <div class="panel">
             <div class="panel-title">
               <span>Mensaje del Cliente</span>
-              <span style="font-weight:500;text-transform:none;letter-spacing:0;">Ctrl + Enter para enviar</span>
+              <span class="panel-subtitle">Ctrl + Enter para enviar</span>
             </div>
             <textarea id="msgInput" placeholder="Ej.: Hola buenas tardes, quisiera pedir 2 hamburguesas dobles sin cebolla y una porción de papas fritas por favor..."></textarea>
 
@@ -812,9 +758,8 @@
           </div>
         </section>
 
-        <!-- Right column: Order Ticket + BIO + JSON -->
         <section>
-          <div class="ticket" id="ticketCard">
+          <div class="ticket">
             <div class="ticket-head">
               <span class="ticket-id" id="ticketMeta">ORDEN #000</span>
               <span class="intent-badge intent-saludo_otro" id="intentBadge">EN ESPERA</span>
@@ -827,9 +772,7 @@
           </div>
 
           <div class="panel" style="margin-bottom: 18px;">
-            <div class="panel-title">
-              <span>Etiquetado Secuencial BIO (NER + CRF)</span>
-            </div>
+            <div class="panel-title"><span>Etiquetado Secuencial BIO (NER + CRF)</span></div>
             <div id="bioRibbon" class="bio-ribbon">
               <span style="color:var(--ink-muted);font-size:0.86rem;">Los tokens etiquetados aparecerán aquí tras analizar un mensaje.</span>
             </div>
@@ -847,10 +790,9 @@
     </main>
 
     <!-- TAB 2: DATASET Y MODELO -->
-    <section class="telemetry-view" id="telemetryView">
+    <section class="view-section" id="telemetryView">
       <div class="kpi-grid" id="kpiGrid"></div>
 
-      <!-- Dataset Charts -->
       <div class="charts-grid">
         <div class="panel">
           <div class="panel-title"><span>Composición del Dataset (Reales vs. Sintéticos)</span></div>
@@ -871,17 +813,16 @@
       <div class="panel" style="margin-bottom: 22px;">
         <div class="panel-title">
           <span>Distribución de Entidades BIO en Entrenamiento (train.json)</span>
-          <span style="font-weight:500;text-transform:none;letter-spacing:0;">Conteo de spans B-*</span>
+          <span class="panel-subtitle">Conteo de spans B-*</span>
         </div>
         <div id="bioEntityChart"></div>
       </div>
 
-      <!-- Model Evaluation Metrics & Charts -->
       <div class="panel">
         <div class="eval-header">
           <div>
             <div class="panel-title" style="margin-bottom:4px;"><span>Métricas de Evaluación del Modelo (test.json)</span></div>
-            <div class="eval-status-msg" id="evalMetaText">Ejecuta la evaluación para calcular métricas reales y matriz de confusión.</div>
+            <div class="panel-subtitle" id="evalMetaText">Ejecuta la evaluación para calcular métricas reales y matriz de confusión.</div>
           </div>
           <button class="btn-primary" id="runEvalBtn" type="button">Ejecutar Evaluación en Test</button>
         </div>
@@ -889,53 +830,72 @@
         <div id="evalContent">
           <div class="empty-state">
             Aún no hay métricas de evaluación guardadas en <code>models_saved/eval_metrics.json</code>.<br />
-            Haz clic en <strong>Ejecutar Evaluación en Test</strong> (requiere PyTorch instalado) para generar las gráficas de rendimiento y la matriz de confusión.
+            Haz clic en <strong>Ejecutar Evaluación en Test</strong> para generar las gráficas y la matriz de confusión.
           </div>
         </div>
       </div>
     </section>
 
-    <!-- TAB 2B: ENTRENAMIENTO BI-GRU -->
-    <section class="bigru-train-view" id="bigruTrainView">
-      <div class="kpi-grid" id="bigruTrainKpis"></div>
-
+    <!-- TAB 3: ENTRENAMIENTO -->
+    <section class="view-section" id="trainingView">
+      <!-- Control de Entrenamiento -->
       <div class="panel" style="margin-bottom: 22px;">
         <div class="panel-title">
-          <span>Entrenamiento en Vivo · Bi-GRU + Bi-GRU-CRF</span>
-          <span id="bigruTrainStatusLabel" style="font-weight:600;text-transform:none;letter-spacing:0;color:var(--accent);">Listo para entrenar</span>
+          <span>Control de Entrenamiento (From Scratch · PyTorch)</span>
+          <span class="panel-subtitle" id="lastTrainedLabel">Último entrenamiento: —</span>
         </div>
 
-        <div class="train-controls">
-          <label>Etapa a entrenar
+        <div class="train-bar">
+          <div class="field-group">
+            <label for="bigruTrainMode">Modelo a Entrenar</label>
             <select id="bigruTrainMode">
-              <option value="both">Ambas etapas (Intención + NER CRF)</option>
-              <option value="intent">Solo Etapa 1 (Bi-GRU Intención)</option>
-              <option value="ner">Solo Etapa 2 (Bi-GRU + CRF NER)</option>
+              <option value="both">Pipeline Completo (Etapa 1 + Etapa 2)</option>
+              <option value="intent">Solo Etapa 1 · Intención (Bi-GRU)</option>
+              <option value="ner">Solo Etapa 2 · Entidades NER (Bi-GRU + CRF)</option>
             </select>
-          </label>
-          <label>Épocas
+          </div>
+          <div class="field-group">
+            <label for="bigruEpochs">Épocas</label>
             <input id="bigruEpochs" type="number" min="1" max="100" value="12" />
-          </label>
-          <label>Tamaño de lote (batch)
+          </div>
+          <div class="field-group">
+            <label for="bigruBatchSize">Batch Size</label>
             <input id="bigruBatchSize" type="number" min="4" max="256" value="32" />
-          </label>
+          </div>
+          <div class="field-group">
+            <label for="bigruLr">Learning Rate</label>
+            <input id="bigruLr" type="number" step="0.0005" min="0.00001" max="1" value="0.001" />
+          </div>
+          <button class="btn-primary" id="trainBigruBtn" type="button" style="height:42px;">Entrenar</button>
         </div>
 
-        <div class="composer-actions" style="margin-top:0;margin-bottom:14px;">
-          <button class="btn-primary" id="trainBigruBtn" type="button">Iniciar Entrenamiento Bi-GRU</button>
-          <span style="font-size:0.82rem;color:var(--ink-muted);">Al finalizar, los pesos <code>.pt</code> se recargan automáticamente en el Analizador.</span>
+        <div class="progress-meta">
+          <span id="bigruStageText">Listo para entrenar</span>
+          <span class="pct-label" id="bigruProgressLabel">0% (0/0)</span>
         </div>
-
-        <pre id="bigruTrainingOutput" class="json-box" style="min-height:240px;max-height:360px;overflow:auto;">Presiona "Iniciar Entrenamiento Bi-GRU" para ver el progreso época por época.</pre>
+        <div class="progress-track">
+          <div class="progress-fill" id="bigruProgressFill"></div>
+        </div>
       </div>
 
+      <!-- Grafo de la Red Neuronal -->
+      <div class="panel" style="margin-bottom: 22px;">
+        <div class="panel-title">
+          <span>Grafo de la Red Neuronal (Nodos, Conexiones Sinápticas y Backpropagation)</span>
+          <span class="panel-subtitle" id="nnGraphSubtitle">Capas iluminadas en tiempo real durante el entrenamiento</span>
+        </div>
+        <div class="nn-wrap" id="nnGraphContainer"></div>
+      </div>
+
+      <!-- Curvas de Aprendizaje -->
       <div class="charts-grid">
         <div class="panel">
           <div class="panel-title">
-            <span>Etapa 1 · Intención (Loss y Val F1-Macro por Época)</span>
+            <span>Etapa 1 · Intención (Train Loss y Val F1-Macro)</span>
+            <span class="panel-subtitle" id="intentBestLabel">Mejor F1: —</span>
           </div>
           <div id="bigruIntentChart">
-            <div class="empty-state">Entrena la Etapa 1 para visualizar la curva de aprendizaje.</div>
+            <div class="empty-state">Entrena la Etapa 1 para visualizar las métricas por época.</div>
           </div>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-swatch" style="background:#c84b31;"></span>Train Loss</span>
@@ -945,10 +905,11 @@
 
         <div class="panel">
           <div class="panel-title">
-            <span>Etapa 2 · NER + CRF (CRF Loss y Val F1 seqeval por Época)</span>
+            <span>Etapa 2 · NER + CRF (CRF Loss y Val F1 seqeval)</span>
+            <span class="panel-subtitle" id="nerBestLabel">Mejor F1: —</span>
           </div>
           <div id="bigruNerChart">
-            <div class="empty-state">Entrena la Etapa 2 para visualizar la curva de aprendizaje.</div>
+            <div class="empty-state">Entrena la Etapa 2 para visualizar las métricas por época.</div>
           </div>
           <div class="chart-legend">
             <span class="legend-item"><span class="legend-swatch" style="background:#9c5d0f;"></span>Train CRF Loss</span>
@@ -956,71 +917,14 @@
           </div>
         </div>
       </div>
-    </section>
-    <!-- TAB 3: LSTM -->
-    <section class="lstm-view" id="lstmView">
-      <div class="lstm-subtabs">
-        <button class="lstm-subtab active" type="button" data-lstm-view="workspace">Entrenamiento y Predicción</button>
-        <button class="lstm-subtab" type="button" data-lstm-view="results">Resultados y Gráficos</button>
-      </div>
 
-      <div class="lstm-subview active" id="lstmWorkspaceView">
-        <div class="charts-grid">
-          <div class="panel">
-            <div class="panel-title">
-              <span>Entrenamiento LSTM</span>
-              <span id="lstmStatusLabel" style="font-weight:500;text-transform:none;letter-spacing:0;">Verificando...</span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0;">
-              <label>Épocas<br /><input id="lstmEpochs" type="number" min="1" max="200" value="40" style="width:100%;margin-top:6px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--paper);" /></label>
-              <label>Tamaño de lote<br /><input id="lstmBatchSize" type="number" min="1" max="256" value="32" style="width:100%;margin-top:6px;padding:9px;border:1px solid var(--border);border-radius:8px;background:var(--paper);" /></label>
-            </div>
-            <button class="btn-primary" id="trainLstmBtn" type="button">Entrenar modelo LSTM</button>
-            <pre id="lstmTrainingOutput" class="json-box" style="margin-top:16px;min-height:220px;max-height:320px;overflow:auto;">Sin entrenamiento iniciado.</pre>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Predicción con LSTM</span></div>
-            <textarea id="lstmTextInput" placeholder="Ej.: Hola, quisiera dos hamburguesas dobles sin cebolla"></textarea>
-            <div class="composer-actions">
-              <button class="btn-ghost" id="clearLstmBtn" type="button">Limpiar</button>
-              <button class="btn-primary" id="predictLstmBtn" type="button">Predecir pedido</button>
-            </div>
-            <div class="ticket" style="margin-top:18px;min-height:120px;">
-              <div class="ticket-head"><span class="ticket-id">RESULTADO LSTM</span></div>
-              <div class="order-text" id="lstmOutput">Entrena el modelo para comenzar...</div>
-              <div class="ticket-foot"><span id="lstmLatency">Latencia: —</span></div>
-            </div>
-          </div>
+      <!-- Consola en vivo -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Registro de Entrenamiento en Vivo</span>
+          <span class="panel-subtitle">Salida directa de PyTorch (stdout)</span>
         </div>
-      </div>
-
-      <div class="lstm-subview" id="lstmResultsView">
-        <div class="lstm-kpis" id="lstmKpiGrid"></div>
-
-        <div class="charts-grid">
-          <div class="panel">
-            <div class="panel-title"><span>Pérdida por época</span></div>
-            <div class="lstm-chart" id="lstmLossChart">
-              <div class="empty-state">Aún no hay historial de entrenamiento.</div>
-            </div>
-            <div class="chart-legend">
-              <span class="legend-item"><span class="legend-swatch" style="background:#c84b31;"></span>Entrenamiento</span>
-              <span class="legend-item"><span class="legend-swatch" style="background:#264d7a;"></span>Validación</span>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-title"><span>Accuracy por época</span></div>
-            <div class="lstm-chart" id="lstmAccuracyChart">
-              <div class="empty-state">Aún no hay historial de entrenamiento.</div>
-            </div>
-            <div class="chart-legend">
-              <span class="legend-item"><span class="legend-swatch" style="background:#2b6b3e;"></span>Entrenamiento</span>
-              <span class="legend-item"><span class="legend-swatch" style="background:#264d7a;"></span>Validación</span>
-            </div>
-          </div>
-        </div>
+        <pre id="bigruTrainingOutput" class="json-box" style="min-height:200px;max-height:320px;overflow:auto;">Presiona "Entrenar" para iniciar el entrenamiento desde cero y ver el progreso época por época.</pre>
       </div>
     </section>
   </div>
@@ -1046,21 +950,22 @@
     let orderCounter = 0;
     let historyItems = [];
     let lastJsonString = "{}";
+    let lastEvalMetrics = null;
+    let currentBeta = 2.0;
 
-    // Tabs
+    // --- NAVEGACIÓN POR PESTAÑAS ---
     document.querySelectorAll(".tab-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
         btn.classList.add("active");
         const target = btn.dataset.tab;
-        document.getElementById("workspaceView").classList.toggle("hidden", target !== "workspace");
-        document.getElementById("bigruTrainView").classList.toggle("active", target === "bigru-train");
+        document.getElementById("workspaceView").classList.toggle("active", target === "workspace");
         document.getElementById("telemetryView").classList.toggle("active", target === "telemetry");
-        document.getElementById("lstmView").classList.toggle("active", target === "lstm");
+        document.getElementById("trainingView").classList.toggle("active", target === "training");
       });
     });
 
-    // Quick examples
+    // --- ANALIZADOR ---
     document.querySelectorAll(".chip").forEach((chip) => {
       chip.addEventListener("click", () => {
         msgInput.value = chip.dataset.sample;
@@ -1089,45 +994,125 @@
     });
 
     msgInput.addEventListener("keydown", (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
-        analyzeMessage();
-      }
+      if ((e.ctrlKey || e.metaKey) && e.key === "Enter") analyzeMessage();
     });
 
     analyzeBtn.addEventListener("click", analyzeMessage);
     runEvalBtn.addEventListener("click", runEvaluation);
 
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
+
     async function loadStatus() {
       try {
         const res = await fetch("/api/status");
         const data = await res.json();
-
         const dot = document.getElementById("statusDot");
         const statusText = document.getElementById("statusText");
+
         if (data.model_loaded) {
           dot.className = "dot ok";
           statusText.textContent = data.engine;
           warningBanner.classList.remove("visible");
         } else {
           dot.className = "dot warn";
-          statusText.textContent = "Motor PyTorch no instalado";
-          warningText.textContent = "El servidor web está activo, pero falta instalar PyTorch en el entorno para ejecutar inferencia y evaluación.";
+          statusText.textContent = "Modelo sin cargar";
+          warningText.textContent = data.load_error || "No se pudieron cargar los pesos de Bi-GRU.";
           warningBanner.classList.add("visible");
         }
 
         renderTelemetry(data);
-        if (data.eval_metrics) {
-          renderEvalMetrics(data.eval_metrics);
-        }
-      } catch (err) {
+        if (data.eval_metrics) renderEvalMetrics(data.eval_metrics);
+      } catch {
         document.getElementById("statusText").textContent = "Error de conexión";
       }
     }
 
+    async function analyzeMessage() {
+      const texto = msgInput.value.trim();
+      if (!texto) return;
+
+      analyzeBtn.disabled = true;
+      analyzeBtn.textContent = "Analizando...";
+      try {
+        const res = await fetch("/api/predict", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ texto }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          orderOutput.textContent = data.error || "No se pudo procesar el mensaje.";
+          intentBadge.className = "intent-badge intent-reclamo";
+          intentBadge.textContent = "SIN MOTOR";
+          return;
+        }
+        orderCounter += 1;
+        const entry = { id: orderCounter, ...data };
+        historyItems.unshift(entry);
+        renderResult(entry);
+        renderQueue();
+      } catch {
+        orderOutput.textContent = "Error de red al consultar /api/predict.";
+      } finally {
+        analyzeBtn.disabled = false;
+        analyzeBtn.textContent = "Analizar Pedido";
+      }
+    }
+
+    function renderResult(item) {
+      ticketMeta.textContent = `ORDEN #${String(item.id).padStart(3, "0")}`;
+      const intent = item.intencion || "saludo_otro";
+      intentBadge.className = `intent-badge intent-${intent}`;
+      intentBadge.textContent = intent.toUpperCase();
+      orderOutput.textContent = item.comanda_cocina || "[VACIO]";
+
+      const origLen = (item.texto_original || "").length;
+      const ordLen = (item.comanda_cocina || "").length;
+      const red = origLen > 0 ? Math.max(0, Math.round(((origLen - ordLen) / origLen) * 100)) : 0;
+      reductionInfo.textContent = `Reducción de lectura: ${red}% (${origLen} → ${ordLen} chars)`;
+      latencyInfo.textContent = `Latencia: ${item.latency_ms ?? "—"} ms`;
+
+      const tokens = item.tokens || [];
+      const tags = item.bio_tags || [];
+      bioRibbon.innerHTML = tokens.length
+        ? tokens.map((tok, idx) => {
+            const tag = tags[idx] || "O";
+            const baseType = tag.includes("-") ? tag.split("-")[1] : "O";
+            const cls = baseType !== "O" ? `tok tok-${baseType}` : "tok";
+            return `<span class="${cls}"><span>${escapeHtml(tok)}</span><span class="tag">${escapeHtml(tag)}</span></span>`;
+          }).join("")
+        : `<span style="color:var(--ink-muted);font-size:0.86rem;">Sin tokens.</span>`;
+
+      lastJsonString = JSON.stringify(item.contrato_json || {}, null, 2);
+      jsonOutput.textContent = lastJsonString;
+    }
+
+    function renderQueue() {
+      if (!historyItems.length) {
+        queueList.innerHTML = `<div class="empty-state" style="padding:18px 8px;">Aún no hay mensajes analizados en esta sesión.</div>`;
+        return;
+      }
+      queueList.innerHTML = historyItems.map((it, idx) => `
+        <button class="queue-item" type="button" data-idx="${idx}">
+          <span class="q-text">#${String(it.id).padStart(3, "0")} · ${escapeHtml(it.texto_original)}</span>
+          <span class="intent-badge intent-${it.intencion}" style="font-size:0.7rem;padding:3px 9px;">${it.intencion}</span>
+        </button>`).join("");
+      queueList.querySelectorAll(".queue-item").forEach((el) => {
+        el.addEventListener("click", () => renderResult(historyItems[Number(el.dataset.idx)]));
+      });
+    }
+
+    // --- DATASET Y MODELO ---
     function renderTelemetry(data) {
-      const tr = data.splits?.train || { total: 0, gold: 0, synthetic: 0, intents: {} };
-      const va = data.splits?.val || { total: 0, gold: 0, synthetic: 0, intents: {} };
-      const te = data.splits?.test || { total: 0, gold: 0, synthetic: 0, intents: {} };
+      const tr = data.splits?.train || { total: 0, gold: 0, intents: {} };
+      const va = data.splits?.val || { total: 0, gold: 0, intents: {} };
+      const te = data.splits?.test || { total: 0, gold: 0, intents: {} };
       const totalAll = tr.total + va.total + te.total;
       const totalGold = (tr.gold || 0) + (va.gold || 0) + (te.gold || 0);
       const totalSyn = totalAll - totalGold;
@@ -1152,8 +1137,7 @@
           <div class="label">Productos del Menú</div>
           <div class="value">${data.menu_products}</div>
           <div class="sub">Catálogo en menu_ontology.json</div>
-        </div>
-      `;
+        </div>`;
 
       renderDonutChart(totalGold, totalSyn, totalAll);
       renderIntentSplitChart(tr.intents || {}, va.intents || {}, te.intents || {});
@@ -1169,10 +1153,10 @@
       const synLen = circ - goldLen;
 
       document.getElementById("donutChart").innerHTML = `
-        <svg width="154" height="154" viewBox="0 0 154 154" role="img" aria-label="Composición del dataset">
+        <svg width="154" height="154" viewBox="0 0 154 154">
           <circle cx="77" cy="77" r="${r}" fill="none" stroke="#ede6d8" stroke-width="20"></circle>
           <circle cx="77" cy="77" r="${r}" fill="none" stroke="#264d7a" stroke-width="20"
-            stroke-dasharray="${synLen} ${circ}" stroke-dashoffset="0" transform="rotate(-90 77 77)"></circle>
+            stroke-dasharray="${synLen} ${circ}" transform="rotate(-90 77 77)"></circle>
           <circle cx="77" cy="77" r="${r}" fill="none" stroke="#c84b31" stroke-width="20"
             stroke-dasharray="${goldLen} ${circ}" stroke-dashoffset="${-synLen}" transform="rotate(-90 77 77)"></circle>
           <text x="77" y="73" text-anchor="middle" font-family="Fraunces, Georgia, serif" font-size="20" font-weight="700" fill="#1e1a17">${pctGold.toFixed(1)}%</text>
@@ -1188,58 +1172,40 @@
             <strong>${syn} (${pctSyn.toFixed(1)}%)</strong>
           </div>
           <div class="donut-stat-row" style="border-bottom:none;">
-            <span>Total ejemplos</span>
-            <strong>${total}</strong>
+            <span>Total ejemplos</span><strong>${total}</strong>
           </div>
-        </div>
-      `;
+        </div>`;
     }
 
     function renderIntentSplitChart(trMap, vaMap, teMap) {
       const classes = ["pedido", "consulta", "reclamo", "saludo_otro"];
-      const maxVal = Math.max(
-        1,
-        ...classes.flatMap((c) => [trMap[c] || 0, vaMap[c] || 0, teMap[c] || 0])
-      );
-
-      const width = 460;
-      const height = 195;
-      const padL = 34;
-      const padB = 34;
-      const padT = 18;
+      const maxVal = Math.max(1, ...classes.flatMap((c) => [trMap[c] || 0, vaMap[c] || 0, teMap[c] || 0]));
+      const width = 460, height = 195, padL = 34, padB = 34, padT = 18;
       const chartH = height - padT - padB;
       const groupW = (width - padL - 12) / classes.length;
       const barW = 20;
-
       const colors = ["#c84b31", "#2b6b3e", "#264d7a"];
-      let svgParts = [];
+      let parts = [];
 
-      // Grid lines
       [0, 0.5, 1].forEach((frac) => {
         const y = padT + chartH * (1 - frac);
-        const val = Math.round(maxVal * frac);
-        svgParts.push(`<line x1="${padL}" y1="${y}" x2="${width - 8}" y2="${y}" stroke="#e7dfd1" stroke-dasharray="3 3" />`);
-        svgParts.push(`<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#5d554d">${val}</text>`);
+        parts.push(`<line x1="${padL}" y1="${y}" x2="${width - 8}" y2="${y}" stroke="#e7dfd1" stroke-dasharray="3 3" />`);
+        parts.push(`<text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="10" fill="#5d554d">${Math.round(maxVal * frac)}</text>`);
       });
 
       classes.forEach((cls, i) => {
         const gx = padL + i * groupW + 14;
-        const vals = [trMap[cls] || 0, vaMap[cls] || 0, teMap[cls] || 0];
-        vals.forEach((v, j) => {
+        [trMap[cls] || 0, vaMap[cls] || 0, teMap[cls] || 0].forEach((v, j) => {
           const bh = Math.max(2, (v / maxVal) * chartH);
           const x = gx + j * (barW + 4);
           const y = padT + chartH - bh;
-          svgParts.push(`<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${colors[j]}"><title>${cls}: ${v}</title></rect>`);
-          svgParts.push(`<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e1a17">${v}</text>`);
+          parts.push(`<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="4" fill="${colors[j]}"></rect>`);
+          parts.push(`<text x="${x + barW / 2}" y="${y - 4}" text-anchor="middle" font-size="9.5" font-weight="600" fill="#1e1a17">${v}</text>`);
         });
-        svgParts.push(`<text x="${gx + barW * 1.5 + 4}" y="${height - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e1a17">${cls}</text>`);
+        parts.push(`<text x="${gx + barW * 1.5 + 4}" y="${height - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e1a17">${cls}</text>`);
       });
 
-      document.getElementById("intentSplitChart").innerHTML = `
-        <svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:220px;" role="img" aria-label="Intenciones por split">
-          ${svgParts.join("")}
-        </svg>
-      `;
+      document.getElementById("intentSplitChart").innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:220px;">${parts.join("")}</svg>`;
     }
 
     function renderBioEntityChart(bioMap) {
@@ -1250,29 +1216,22 @@
       }
       const maxVal = Math.max(1, ...entries.map(([, v]) => v));
       const palette = {
-        PRODUCTO: "#2b6b3e",
-        CANTIDAD: "#9c5d0f",
-        UNIDAD: "#c98524",
-        EXCLUSION: "#9b2626",
-        NEGACION: "#c84b31",
-        INGREDIENTE: "#264d7a",
-        MODIFICACION: "#4a77a8",
-        SUST_DE: "#6d3b6e",
-        SUST_A: "#945796",
+        PRODUCTO: "#2b6b3e", CANTIDAD: "#9c5d0f", UNIDAD: "#c98524",
+        EXCLUSION: "#9b2626", NEGACION: "#c84b31", INGREDIENTE: "#264d7a",
+        MODIFICACION: "#4a77a8", SUST_DE: "#6d3b6e", SUST_A: "#945796",
       };
+      document.getElementById("bioEntityChart").innerHTML = entries.map(([ent, count]) => `
+        <div class="bar-row">
+          <strong style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">${ent}</strong>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.max(2, Math.round((count / maxVal) * 100))}%;background:${palette[ent] || "#c84b31"};"></div></div>
+          <span style="text-align:right;font-family:'JetBrains Mono',monospace;">${count}</span>
+        </div>`).join("");
+    }
 
-      document.getElementById("bioEntityChart").innerHTML = entries
-        .map(([ent, count]) => {
-          const w = Math.max(2, Math.round((count / maxVal) * 100));
-          const col = palette[ent] || "#c84b31";
-          return `
-            <div class="bar-row">
-              <strong style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;">${ent}</strong>
-              <div class="bar-track"><div class="bar-fill" style="width:${w}%;background:${col};"></div></div>
-              <span style="text-align:right;font-family:'JetBrains Mono',monospace;">${count}</span>
-            </div>`;
-        })
-        .join("");
+    function calcFBeta(p, r, beta) {
+      const b2 = beta * beta;
+      const denom = b2 * p + r;
+      return denom > 0 ? ((1 + b2) * p * r) / denom : 0;
     }
 
     async function runEvaluation() {
@@ -1294,35 +1253,21 @@
       }
     }
 
-    let lastEvalMetrics = null;
-    let currentBeta = 2.0;
-
-    function calcFBeta(p, r, beta) {
-      const b2 = beta * beta;
-      const denom = b2 * p + r;
-      return denom > 0 ? ((1 + b2) * p * r) / denom : 0;
-    }
-
     function renderGroupedMetricsSvg(perClass, beta) {
       const classes = Object.keys(perClass);
-      const width = 560;
-      const height = 215;
-      const padL = 36;
-      const padB = 34;
-      const padT = 18;
+      const width = 560, height = 215, padL = 36, padB = 34, padT = 18;
       const chartH = height - padT - padB;
       const groupW = (width - padL - 10) / Math.max(1, classes.length);
-      const barW = 16;
-      const gap = 4;
+      const barW = 16, gap = 4;
       const series = [
-        { key: "recall", label: "Sensibilidad", color: "#2b6b3e" },
-        { key: "specificity", label: "Especificidad", color: "#264d7a" },
-        { key: "precision", label: "Precisión", color: "#c84b31" },
-        { key: "f1", label: "F1", color: "#9c5d0f" },
-        { key: "fbeta", label: `Fβ (β=${beta})`, color: "#6d3b6e" },
+        { label: "Sensibilidad", color: "#2b6b3e" },
+        { label: "Especificidad", color: "#264d7a" },
+        { label: "Precisión", color: "#c84b31" },
+        { label: "F1", color: "#9c5d0f" },
+        { label: `Fβ (β=${beta})`, color: "#6d3b6e" },
       ];
-
       let parts = [];
+
       [0, 0.25, 0.5, 0.75, 1].forEach((frac) => {
         const y = padT + chartH * (1 - frac);
         parts.push(`<line x1="${padL}" y1="${y}" x2="${width - 8}" y2="${y}" stroke="#e7dfd1" stroke-dasharray="3 3" />`);
@@ -1331,135 +1276,76 @@
 
       classes.forEach((cls, i) => {
         const s = perClass[cls];
-        const fbetaVal = calcFBeta(s.precision || 0, s.recall || 0, beta);
-        const vals = [s.recall || 0, s.specificity || 0, s.precision || 0, s.f1 || 0, fbetaVal];
+        const vals = [s.recall || 0, s.specificity || 0, s.precision || 0, s.f1 || 0, calcFBeta(s.precision || 0, s.recall || 0, beta)];
         const totalBarsW = series.length * barW + (series.length - 1) * gap;
         const gx = padL + i * groupW + Math.max(4, (groupW - totalBarsW) / 2);
-
         vals.forEach((v, j) => {
           const bh = Math.max(2, v * chartH);
           const x = gx + j * (barW + gap);
           const y = padT + chartH - bh;
-          parts.push(
-            `<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${series[j].color}">` +
-            `<title>${cls} · ${series[j].label}: ${(v * 100).toFixed(1)}%</title></rect>`
-          );
+          parts.push(`<rect x="${x}" y="${y}" width="${barW}" height="${bh}" rx="3" fill="${series[j].color}"><title>${cls} · ${series[j].label}: ${(v * 100).toFixed(1)}%</title></rect>`);
         });
-        parts.push(
-          `<text x="${gx + totalBarsW / 2}" y="${height - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e1a17">${cls}</text>`
-        );
+        parts.push(`<text x="${gx + totalBarsW / 2}" y="${height - 10}" text-anchor="middle" font-size="11" font-weight="600" fill="#1e1a17">${cls}</text>`);
       });
 
       return `
-        <svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:240px;" role="img" aria-label="Métricas de clasificación por clase">
-          ${parts.join("")}
-        </svg>
+        <svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:240px;">${parts.join("")}</svg>
         <div class="chart-legend">
           ${series.map((s) => `<span class="legend-item"><span class="legend-swatch" style="background:${s.color};"></span>${s.label}</span>`).join("")}
-        </div>
-      `;
+        </div>`;
     }
 
     function renderEvalMetrics(m) {
       lastEvalMetrics = m;
       document.getElementById("evalMetaText").textContent =
-        `Última evaluación: ${m.evaluated_at} · ${m.test_samples} mensajes evaluados (${m.total_orders} pedidos) · Latencia media: ${m.avg_latency_ms} ms`;
+        `Última evaluación: ${m.evaluated_at} · ${m.test_samples} mensajes (${m.total_orders} pedidos) · Latencia media: ${m.avg_latency_ms} ms`;
 
-      const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
+      const pct = (v) => (v == null ? "—" : `${(v * 100).toFixed(1)}%`);
       const acc = m.intent_accuracy ?? 0;
       const errRate = m.intent_error_rate ?? Math.max(0, 1 - acc);
       const perClass = m.per_class || {};
       const classes = Object.keys(perClass);
+      const macroFBeta = classes.length
+        ? classes.reduce((a, c) => a + calcFBeta(perClass[c].precision || 0, perClass[c].recall || 0, currentBeta), 0) / classes.length
+        : 0;
 
-      // Recalcular macro F_beta con currentBeta
-      const fbetaVals = classes.map((c) => calcFBeta(perClass[c].precision || 0, perClass[c].recall || 0, currentBeta));
-      const macroFBeta = fbetaVals.length ? fbetaVals.reduce((a, b) => a + b, 0) / fbetaVals.length : 0;
-      const macroSens = m.intent_recall_macro ?? (classes.length ? classes.reduce((a, c) => a + (perClass[c].recall || 0), 0) / classes.length : 0);
-      const macroSpec = m.intent_specificity_macro ?? (classes.length ? classes.reduce((a, c) => a + (perClass[c].specificity || 0), 0) / classes.length : 0);
-      const macroPrec = m.intent_precision_macro ?? (classes.length ? classes.reduce((a, c) => a + (perClass[c].precision || 0), 0) / classes.length : 0);
+      const tableRows = classes.map((cls) => {
+        const s = perClass[cls];
+        return `<tr>
+          <td>${cls}</td><td>${pct(s.recall)}</td><td>${pct(s.specificity)}</td>
+          <td>${pct(s.precision)}</td><td>${pct(s.f1)}</td>
+          <td>${pct(calcFBeta(s.precision || 0, s.recall || 0, currentBeta))}</td><td>${s.support ?? "—"}</td>
+        </tr>`;
+      }).join("");
 
-      // Tabla por clase
-      const tableRows = classes
-        .map((cls) => {
-          const s = perClass[cls];
-          const fb = calcFBeta(s.precision || 0, s.recall || 0, currentBeta);
-          return `
-            <tr>
-              <td>${cls}</td>
-              <td>${pct(s.recall)}</td>
-              <td>${pct(s.specificity)}</td>
-              <td>${pct(s.precision)}</td>
-              <td>${pct(s.f1)}</td>
-              <td>${pct(fb)}</td>
-              <td>${s.support ?? "—"}</td>
-            </tr>`;
-        })
-        .join("");
-
-      // Confusion matrix heatmap
       const labels = m.confusion_labels || [];
       const cm = m.confusion_matrix || [];
       const maxCell = Math.max(1, ...cm.flat());
-      const cmRows = cm
-        .map((row, rIdx) => {
-          const cells = row
-            .map((val, cIdx) => {
-              const intensity = val / maxCell;
-              const isDiag = rIdx === cIdx;
-              const bg = isDiag
-                ? `rgba(43, 107, 62, ${0.12 + intensity * 0.72})`
-                : val > 0
-                ? `rgba(200, 75, 49, ${0.15 + intensity * 0.65})`
-                : "#faf7f0";
-              const fg = intensity > 0.55 ? "#fff" : "#1e1a17";
-              return `<td class="cm-cell" style="background:${bg};color:${fg};">${val}</td>`;
-            })
-            .join("");
-          return `<tr><th style="text-align:right;padding-right:8px;">${labels[rIdx]}</th>${cells}</tr>`;
-        })
-        .join("");
+      const cmRows = cm.map((row, rIdx) => {
+        const cells = row.map((val, cIdx) => {
+          const intensity = val / maxCell;
+          const bg = rIdx === cIdx
+            ? `rgba(43, 107, 62, ${0.12 + intensity * 0.72})`
+            : val > 0 ? `rgba(200, 75, 49, ${0.15 + intensity * 0.65})` : "#faf7f0";
+          return `<td class="cm-cell" style="background:${bg};color:${intensity > 0.55 ? "#fff" : "#1e1a17"};">${val}</td>`;
+        }).join("");
+        return `<tr><th style="text-align:right;padding-right:8px;">${labels[rIdx]}</th>${cells}</tr>`;
+      }).join("");
 
       document.getElementById("evalContent").innerHTML = `
         <div class="kpi-grid" style="margin-bottom:18px;">
-          <div class="kpi-card">
-            <div class="label">Exactitud / Tasa de Error</div>
-            <div class="value">${pct(acc)}</div>
-            <div class="sub">Tasa de error: ${pct(errRate)}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="label">Sensibilidad / Especificidad</div>
-            <div class="value">${pct(macroSens)}</div>
-            <div class="sub">Especificidad Macro: ${pct(macroSpec)}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="label">Precisión / F1 / Fβ</div>
-            <div class="value">${pct(m.intent_f1_macro)}</div>
-            <div class="sub">P: ${pct(macroPrec)} · Fβ(${currentBeta}): ${pct(macroFBeta)}</div>
-          </div>
-          <div class="kpi-card">
-            <div class="label">NER &amp; Exact Match JSON</div>
-            <div class="value">${pct(m.json_exact_match)}</div>
-            <div class="sub">NER: ${m.ner_f1_strict !== null ? pct(m.ner_f1_strict) : pct(m.ner_token_accuracy)} · Reducción: ${pct(m.text_reduction)}</div>
-          </div>
+          <div class="kpi-card"><div class="label">Exactitud / Tasa de Error</div><div class="value">${pct(acc)}</div><div class="sub">Tasa de error: ${pct(errRate)}</div></div>
+          <div class="kpi-card"><div class="label">Sensibilidad / Especificidad</div><div class="value">${pct(m.intent_recall_macro)}</div><div class="sub">Especificidad Macro: ${pct(m.intent_specificity_macro)}</div></div>
+          <div class="kpi-card"><div class="label">Precisión / F1 / Fβ</div><div class="value">${pct(m.intent_f1_macro)}</div><div class="sub">P: ${pct(m.intent_precision_macro)} · Fβ(${currentBeta}): ${pct(macroFBeta)}</div></div>
+          <div class="kpi-card"><div class="label">NER &amp; Exact Match JSON</div><div class="value">${pct(m.json_exact_match)}</div><div class="sub">NER: ${m.ner_f1_strict != null ? pct(m.ner_f1_strict) : pct(m.ner_token_accuracy)} · Reducción: ${pct(m.text_reduction)}</div></div>
         </div>
-
-        <!-- Gráfica 1: Exactitud vs Tasa de Error -->
         <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fcfaf5;margin-bottom:18px;">
-          <div class="panel-title" style="margin-bottom:4px;">
-            <span>Exactitud vs. Tasa de Error</span>
-            <span style="font-weight:500;text-transform:none;letter-spacing:0;">(TP+TN)/(P+N) vs (FP+FN)/(P+N)</span>
-          </div>
+          <div class="panel-title" style="margin-bottom:4px;"><span>Exactitud vs. Tasa de Error</span></div>
           <div class="acc-err-bar">
             <div class="acc-seg" style="width:${(acc * 100).toFixed(2)}%;">Exactitud ${pct(acc)}</div>
             <div class="err-seg" style="width:${(errRate * 100).toFixed(2)}%;">${errRate > 0.06 ? `Error ${pct(errRate)}` : ""}</div>
           </div>
-          <div class="chart-legend" style="margin-top:4px;">
-            <span class="legend-item"><span class="legend-swatch" style="background:var(--basil);"></span>Exactitud / Reconocimiento: <strong>${pct(acc)}</strong></span>
-            <span class="legend-item"><span class="legend-swatch" style="background:var(--crimson);"></span>Tasa de error / Clasificación errónea: <strong>${pct(errRate)}</strong></span>
-          </div>
         </div>
-
-        <!-- Gráfica 2: Barras agrupadas por clase + selector beta -->
         <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fcfaf5;margin-bottom:18px;">
           <div class="panel-title">
             <span>Sensibilidad, Especificidad, Precisión, F1 y Fβ por Clase</span>
@@ -1468,38 +1354,21 @@
               <button class="beta-pill ${currentBeta === 0.5 ? "active" : ""}" data-beta="0.5" type="button">0.5</button>
               <button class="beta-pill ${currentBeta === 1.0 ? "active" : ""}" data-beta="1.0" type="button">1.0</button>
               <button class="beta-pill ${currentBeta === 2.0 ? "active" : ""}" data-beta="2.0" type="button">2.0</button>
-              <input id="betaInput" class="beta-input" type="number" min="0" step="0.1" value="${currentBeta}" aria-label="Valor de beta" />
+              <input id="betaInput" class="beta-input" type="number" min="0" step="0.1" value="${currentBeta}" />
             </div>
           </div>
           ${renderGroupedMetricsSvg(perClass, currentBeta)}
         </div>
-
-        <!-- Tabla detallada + Matriz de Confusión -->
         <div class="charts-grid" style="margin-bottom:0;">
           <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fcfaf5;overflow-x:auto;">
             <div class="panel-title"><span>Resumen Numérico (One-vs-Rest)</span></div>
             <table class="metrics-table">
-              <thead>
-                <tr>
-                  <th>Clase</th>
-                  <th>Sens. (TPR)</th>
-                  <th>Espec. (TNR)</th>
-                  <th>Precisión</th>
-                  <th>F1</th>
-                  <th>Fβ (${currentBeta})</th>
-                  <th>Soporte</th>
-                </tr>
-              </thead>
+              <thead><tr><th>Clase</th><th>Sens.</th><th>Espec.</th><th>Prec.</th><th>F1</th><th>Fβ (${currentBeta})</th><th>Soporte</th></tr></thead>
               <tbody>
                 ${tableRows}
                 <tr class="macro-row">
-                  <td>Macro Avg</td>
-                  <td>${pct(macroSens)}</td>
-                  <td>${pct(macroSpec)}</td>
-                  <td>${pct(macroPrec)}</td>
-                  <td>${pct(m.intent_f1_macro)}</td>
-                  <td>${pct(macroFBeta)}</td>
-                  <td>${m.test_samples}</td>
+                  <td>Macro Avg</td><td>${pct(m.intent_recall_macro)}</td><td>${pct(m.intent_specificity_macro)}</td>
+                  <td>${pct(m.intent_precision_macro)}</td><td>${pct(m.intent_f1_macro)}</td><td>${pct(macroFBeta)}</td><td>${m.test_samples}</td>
                 </tr>
               </tbody>
             </table>
@@ -1507,16 +1376,12 @@
           <div style="border:1px solid var(--border);border-radius:12px;padding:16px;background:#fcfaf5;">
             <div class="panel-title"><span>Matriz de Confusión (Real vs. Predicho)</span></div>
             <table class="cm-table">
-              <thead>
-                <tr><th>Real \\ Pred</th>${labels.map((l) => `<th>${l}</th>`).join("")}</tr>
-              </thead>
+              <thead><tr><th>Real \\ Pred</th>${labels.map((l) => `<th>${l}</th>`).join("")}</tr></thead>
               <tbody>${cmRows}</tbody>
             </table>
           </div>
-        </div>
-      `;
+        </div>`;
 
-      // Eventos interactivos de beta
       document.querySelectorAll(".beta-pill").forEach((pill) => {
         pill.addEventListener("click", () => {
           currentBeta = parseFloat(pill.dataset.beta);
@@ -1535,240 +1400,139 @@
       }
     }
 
-    async function analyzeMessage() {
-      const texto = msgInput.value.trim();
-      if (!texto) return;
+    // --- GRAFO INTERACTIVO DE LA RED NEURONAL BI-GRU ---
+    function buildNeuralGraphSvg(stageKey = "intent") {
+      const isNer = stageKey === "ner";
+      const layers = [
+        {
+          id: "layer-0", x: 95, title: "Entrada", sub: "Tokens → IDs",
+          stroke: "#6b6258", fill: "#faf7f0", text: "#3d3730",
+          nodes: ["x₁", "x₂", "x₃", "x₄", "x₅"],
+          ys: [86, 130, 174, 218, 262],
+        },
+        {
+          id: "layer-1", x: 235, title: "Embedding", sub: "128 dims",
+          stroke: "#9c5d0f", fill: "#fdf1dc", text: "#7a4708",
+          nodes: ["e₁", "e₂", "e₃", "e₄", "e₅"],
+          ys: [86, 130, 174, 218, 262],
+        },
+        {
+          id: "layer-2", x: 380, title: "Bi-GRU L1", sub: "Fwd + Bwd",
+          stroke: "#2b6b3e", fill: "#e7f3ea", text: "#1e522e",
+          nodes: ["h₁", "h₂", "h₃", "h₄", "h₅", "h₆"],
+          ys: [72, 112, 152, 192, 232, 272],
+        },
+        {
+          id: "layer-3", x: 525, title: isNer ? "Bi-GRU L2" : "Bi-GRU + Pool",
+          sub: isNer ? "Secuencia 256" : "MLP 256→128",
+          stroke: "#264d7a", fill: "#e5eff9", text: "#1c3c61",
+          nodes: ["z₁", "z₂", "z₃", "z₄", "z₅"],
+          ys: [86, 130, 174, 218, 262],
+        },
+        {
+          id: "layer-4", x: 670, title: isNer ? "CRF Viterbi" : "Salida (4)",
+          sub: isNer ? "BIO Tags" : "CrossEntropy",
+          stroke: "#c84b31", fill: "#fbece8", text: "#9b2f19",
+          nodes: isNer ? ["PRD", "CNT", "EXC", "MOD"] : ["PED", "CON", "REC", "SAL"],
+          ys: [96, 148, 200, 252],
+        },
+      ];
 
-      analyzeBtn.disabled = true;
-      analyzeBtn.textContent = "Analizando...";
-      try {
-        const res = await fetch("/api/predict", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texto }),
+      const lossNode = { x: 805, y: 174, r: 26 };
+      let edgesSvg = [];
+
+      for (let l = 0; l < layers.length - 1; l++) {
+        const a = layers[l], b = layers[l + 1];
+        a.ys.forEach((y1) => {
+          b.ys.forEach((y2) => {
+            edgesSvg.push(`<line class="nn-edge" data-edge-group="${l}" x1="${a.x + 15}" y1="${y1}" x2="${b.x - 15}" y2="${y2}" />`);
+          });
         });
-        const data = await res.json();
-        if (!res.ok || !data.ok) {
-          orderOutput.textContent = data.error || "No se pudo procesar el mensaje.";
-          intentBadge.className = "intent-badge intent-reclamo";
-          intentBadge.textContent = "SIN MOTOR";
-          return;
-        }
-
-        orderCounter += 1;
-        const entry = { id: orderCounter, ...data };
-        historyItems.unshift(entry);
-        renderResult(entry);
-        renderQueue();
-      } catch (err) {
-        orderOutput.textContent = "Error de red al consultar /api/predict.";
-      } finally {
-        analyzeBtn.disabled = false;
-        analyzeBtn.textContent = "Analizar Pedido";
-      }
-    }
-
-    function renderResult(item) {
-      ticketMeta.textContent = `ORDEN #${String(item.id).padStart(3, "0")}`;
-      const intent = item.intencion || "saludo_otro";
-      intentBadge.className = `intent-badge intent-${intent}`;
-      intentBadge.textContent = intent.toUpperCase();
-      orderOutput.textContent = item.comanda_cocina || "[VACIO]";
-
-      const origLen = (item.texto_original || "").length;
-      const ordLen = (item.comanda_cocina || "").length;
-      const red = origLen > 0 ? Math.max(0, Math.round(((origLen - ordLen) / origLen) * 100)) : 0;
-      reductionInfo.textContent = `Reducción de lectura: ${red}% (${origLen} → ${ordLen} chars)`;
-      latencyInfo.textContent = `Latencia: ${item.latency_ms ?? "—"} ms`;
-
-      const tokens = item.tokens || [];
-      const tags = item.bio_tags || [];
-      if (!tokens.length) {
-        bioRibbon.innerHTML = `<span style="color:var(--ink-muted);font-size:0.86rem;">Sin tokens.</span>`;
-      } else {
-        bioRibbon.innerHTML = tokens
-          .map((tok, idx) => {
-            const tag = tags[idx] || "O";
-            const baseType = tag.includes("-") ? tag.split("-")[1] : "O";
-            const cls = baseType !== "O" ? `tok tok-${baseType}` : "tok";
-            return `<span class="${cls}"><span>${escapeHtml(tok)}</span><span class="tag">${escapeHtml(tag)}</span></span>`;
-          })
-          .join("");
       }
 
-      lastJsonString = JSON.stringify(item.contrato_json || {}, null, 2);
-      jsonOutput.textContent = lastJsonString;
-    }
-
-    function renderQueue() {
-      if (!historyItems.length) {
-        queueList.innerHTML = `<div class="empty-state" style="padding:18px 8px;">Aún no hay mensajes analizados en esta sesión.</div>`;
-        return;
-      }
-      queueList.innerHTML = historyItems
-        .map(
-          (it, idx) => `
-          <button class="queue-item" type="button" data-idx="${idx}">
-            <span class="q-text">#${String(it.id).padStart(3, "0")} · ${escapeHtml(it.texto_original)}</span>
-            <span class="intent-badge intent-${it.intencion}" style="font-size:0.7rem;padding:3px 9px;">${it.intencion}</span>
-          </button>`
-        )
-        .join("");
-      queueList.querySelectorAll(".queue-item").forEach((el) => {
-        el.addEventListener("click", () => renderResult(historyItems[Number(el.dataset.idx)]));
+      const lastLayer = layers[layers.length - 1];
+      lastLayer.ys.forEach((y1) => {
+        edgesSvg.push(`<line class="nn-edge" data-edge-group="4" x1="${lastLayer.x + 16}" y1="${y1}" x2="${lossNode.x - lossNode.r}" y2="${lossNode.y}" />`);
       });
-    }
 
-    function escapeHtml(str) {
-      return String(str)
-        .replaceAll("&", "&amp;")
-        .replaceAll("<", "&lt;")
-        .replaceAll(">", "&gt;")
-        .replaceAll('"', "&quot;");
-    }
-
-    loadStatus();
-
-    async function refreshLstmStatus() {
-      try {
-        const res = await fetch("/api/lstm_status");
-        const data = await res.json();
-        const statusLabel = document.getElementById("lstmStatusLabel");
-        statusLabel.textContent = data.training ? "Entrenando..." : (data.model_ready ? "Modelo listo" : "Modelo no entrenado");
-        if (data.output) document.getElementById("lstmTrainingOutput").textContent = data.output;
-        if (!data.training && data.model_ready) refreshLstmMetrics();
-      } catch (error) {
-        document.getElementById("lstmStatusLabel").textContent = "Servidor no disponible";
-      }
-    }
-
-    setInterval(refreshLstmStatus, 3000);
-    refreshLstmStatus();
-
-    document.getElementById("trainLstmBtn").addEventListener("click", async () => {
-      const epochs = Number(document.getElementById("lstmEpochs").value);
-      const batchSize = Number(document.getElementById("lstmBatchSize").value);
-      const output = document.getElementById("lstmTrainingOutput");
-      output.textContent = "Iniciando entrenamiento LSTM...";
-      try {
-        const res = await fetch("/api/train_lstm", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ epochs, batch_size: batchSize })
-        });
-        const data = await res.json();
-        if (!data.ok) output.textContent = data.error || "No se pudo iniciar el entrenamiento.";
-        refreshLstmStatus();
-      } catch (error) {
-        output.textContent = "Error de conexión: " + error;
-      }
-    });
-
-    document.getElementById("clearLstmBtn").addEventListener("click", () => {
-      document.getElementById("lstmTextInput").value = "";
-      document.getElementById("lstmTextInput").focus();
-    });
-
-    document.getElementById("predictLstmBtn").addEventListener("click", async () => {
-      const texto = document.getElementById("lstmTextInput").value.trim();
-      if (!texto) return;
-      const output = document.getElementById("lstmOutput");
-      output.textContent = "Procesando...";
-      try {
-        const res = await fetch("/api/predict_lstm", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ texto })
-        });
-        const data = await res.json();
-        output.textContent = data.ok ? (data.comanda || "Sin predicción") : (data.error || "Error del modelo LSTM");
-        document.getElementById("lstmLatency").textContent = data.latency_ms ? `Latencia: ${data.latency_ms} ms` : "Latencia: —";
-      } catch (error) {
-        output.textContent = "Error de conexión: " + error;
-      }
-    });
-
-    // Control de sub-vistas en LSTM
-    document.querySelectorAll(".lstm-subtab").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelectorAll(".lstm-subtab").forEach((b) => b.classList.remove("active"));
-        btn.classList.add("active");
-        const target = btn.dataset.lstmView;
-        document.getElementById("lstmWorkspaceView").classList.toggle("active", target === "workspace");
-        document.getElementById("lstmResultsView").classList.toggle("active", target === "results");
-        if (target === "results") refreshLstmMetrics();
-      });
-    });
-
-    function renderLstmChart(containerId, trainValues, valValues, isPercentage) {
-      const container = document.getElementById(containerId);
-      if (!trainValues || !trainValues.length) {
-        container.innerHTML = '<div class="empty-state">Aún no hay historial de entrenamiento.</div>';
-        return;
-      }
-
-      const all = trainValues.concat(valValues || []);
-      const maximum = Math.max(...all, isPercentage ? 1 : 0.01);
-      container.innerHTML = trainValues.map((value, index) => {
-        const trainHeight = Math.max(2, (value / maximum) * 180);
-        const valValue = valValues && valValues[index] != null ? valValues[index] : null;
-        const valHeight = valValue == null ? 0 : Math.max(2, (valValue / maximum) * 180);
-        return `<div class="lstm-chart-column" title="Época ${index + 1}">
-          <div class="lstm-bar loss" style="height:${trainHeight}px"></div>
-          ${valValue == null ? "" : `<div class="lstm-bar val-loss" style="height:${valHeight}px"></div>`}
-          <div class="lstm-chart-label">${index + 1}</div>
-        </div>`;
+      const layersSvg = layers.map((layer) => {
+        const circles = layer.nodes.map((lbl, idx) => `
+          <g class="nn-node">
+            <circle cx="${layer.x}" cy="${layer.ys[idx]}" r="15" fill="${layer.fill}" stroke="${layer.stroke}" stroke-width="1.8" />
+            <text x="${layer.x}" y="${layer.ys[idx] + 3.5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="600" fill="${layer.text}">${lbl}</text>
+          </g>`).join("");
+        return `
+          <g id="${layer.id}">
+            <text x="${layer.x}" y="28" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e1a17">${layer.title}</text>
+            <text x="${layer.x}" y="44" text-anchor="middle" font-size="9.5" fill="#5d554d">${layer.sub}</text>
+            ${circles}
+          </g>`;
       }).join("");
+
+      const lossSvg = `
+        <g id="layer-5">
+          <circle cx="${lossNode.x}" cy="${lossNode.y}" r="${lossNode.r}" fill="#fdf1dc" stroke="#c84b31" stroke-width="2" />
+          <text x="${lossNode.x}" y="${lossNode.y - 2}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#9b2f19">Loss</text>
+          <text x="${lossNode.x}" y="${lossNode.y + 11}" text-anchor="middle" font-size="9.5" fill="#9b2f19">Adam</text>
+        </g>`;
+
+      const backpropSvg = `
+        <g id="nnBackpropGroup">
+          <defs>
+            <marker id="bpArrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#c84b31" />
+            </marker>
+          </defs>
+          <path class="nn-backprop-path" d="M 805 202 L 805 304 L 235 304 L 235 284" marker-end="url(#bpArrow)" />
+          <path class="nn-backprop-path" d="M 380 304 L 380 293" marker-end="url(#bpArrow)" />
+          <path class="nn-backprop-path" d="M 525 304 L 525 284" marker-end="url(#bpArrow)" />
+          <text x="520" y="325" text-anchor="middle" font-size="10.5" font-weight="600" fill="#c84b31">Backpropagation · Actualización de pesos sinápticos (Optimizador Adam)</text>
+        </g>`;
+
+      document.getElementById("nnGraphContainer").innerHTML = `
+        <svg viewBox="0 0 900 340" width="100%" style="min-width:680px;max-height:340px;display:block;margin:0 auto;">
+          <g id="nnEdges">${edgesSvg.join("")}</g>
+          ${layersSvg}
+          ${lossSvg}
+          ${backpropSvg}
+        </svg>`;
     }
 
-    async function refreshLstmMetrics() {
-      try {
-        const res = await fetch("/api/lstm_metrics");
-        const data = await res.json();
-        const kpis = document.getElementById("lstmKpiGrid");
-
-        if (!data.available) {
-          kpis.innerHTML = '<div class="empty-state">Entrena el modelo LSTM para generar resultados.</div>';
-          document.getElementById("lstmLossChart").innerHTML = '<div class="empty-state">Aún no hay historial de entrenamiento.</div>';
-          document.getElementById("lstmAccuracyChart").innerHTML = '<div class="empty-state">Aún no hay historial de entrenamiento.</div>';
-          return;
-        }
-
-        const metadata = data.metadata || {};
-        const history = data.history || {};
-        const finalLoss = data.final_loss == null ? "—" : Number(data.final_loss).toFixed(4);
-        const finalValLoss = data.final_val_loss == null ? "—" : Number(data.final_val_loss).toFixed(4);
-        const finalAccuracy = data.final_accuracy == null ? "—" : `${(Number(data.final_accuracy) * 100).toFixed(2)}%`;
-        const finalValAccuracy = data.final_val_accuracy == null ? "—" : `${(Number(data.final_val_accuracy) * 100).toFixed(2)}%`;
-        const exactMatch = data.validation_exact_match == null ? "—" : `${(Number(data.validation_exact_match) * 100).toFixed(2)}%`;
-        const testExactMatch = data.test_exact_match == null ? "—" : `${(Number(data.test_exact_match) * 100).toFixed(2)}%`;
-
-        kpis.innerHTML = `
-          <div class="lstm-kpi"><span>Entrenamiento</span><strong>${metadata.ejemplos_entrenamiento || 0}</strong></div>
-          <div class="lstm-kpi"><span>Validación</span><strong>${metadata.ejemplos_validacion || 0}</strong></div>
-          <div class="lstm-kpi"><span>Prueba</span><strong>${data.test_samples || 0}</strong></div>
-          <div class="lstm-kpi"><span>Épocas realizadas</span><strong>${history.epochs_completed || 0}</strong></div>
-          <div class="lstm-kpi"><span>Accuracy tokens (sin padding)</span><strong>${finalAccuracy}</strong></div>
-          <div class="lstm-kpi"><span>Accuracy tokens val.</span><strong>${finalValAccuracy}</strong></div>
-          <div class="lstm-kpi"><span>Comandas exactas val.</span><strong>${exactMatch}</strong></div>
-          <div class="lstm-kpi"><span>Comandas exactas test</span><strong>${testExactMatch}</strong></div>
-          <div class="lstm-kpi"><span>Loss final</span><strong>${finalLoss}</strong></div>
-          <div class="lstm-kpi"><span>Loss val.</span><strong>${finalValLoss}</strong></div>
-        `;
-
-        const values = history.history || {};
-        renderLstmChart("lstmLossChart", values.loss || [], values.val_loss || [], false);
-        renderLstmChart("lstmAccuracyChart", values.accuracy || [], values.val_accuracy || [], true);
-      } catch (error) {
-        document.getElementById("lstmKpiGrid").innerHTML = '<div class="empty-state">No se pudieron cargar las métricas.</div>';
-      }
-    }
-    // --- ENTRENAMIENTO BI-GRU ---
-    const trainBigruBtn = document.getElementById("trainBigruBtn");
-    const bigruOutputEl = document.getElementById("bigruTrainingOutput");
-    const bigruStatusLabel = document.getElementById("bigruTrainStatusLabel");
+    let nnAnimStep = 0;
+    let nnCurrentGraphMode = "intent";
+    let isBigruTraining = false;
     let wasBigruTraining = false;
 
+    function animateNeuralGraphTick() {
+      for (let i = 0; i <= 5; i++) {
+        const el = document.getElementById(`layer-${i}`);
+        if (el) el.classList.remove("nn-layer-active");
+      }
+      document.querySelectorAll(".nn-edge").forEach((e) => e.classList.remove("active"));
+      document.querySelectorAll(".nn-backprop-path").forEach((p) => p.classList.remove("active"));
+
+      if (!isBigruTraining) return;
+
+      // Secuencia: 0..5 Forward Pass, 6..7 Backpropagation
+      if (nnAnimStep <= 5) {
+        const activeLayer = document.getElementById(`layer-${nnAnimStep}`);
+        if (activeLayer) activeLayer.classList.add("nn-layer-active");
+        if (nnAnimStep > 0) {
+          document.querySelectorAll(`[data-edge-group="${nnAnimStep - 1}"]`).forEach((e) => e.classList.add("active"));
+        }
+      } else {
+        document.querySelectorAll(".nn-backprop-path").forEach((p) => p.classList.add("active"));
+        ["layer-1", "layer-2", "layer-3", "layer-5"].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.classList.add("nn-layer-active");
+        });
+      }
+      nnAnimStep = (nnAnimStep + 1) % 8;
+    }
+
+    setInterval(animateNeuralGraphTick, 450);
+
+    // --- CURVAS DE APRENDIZAJE BI-GRU ---
     function renderBigruDualChart(containerId, rows, lossColor, f1Color) {
       const container = document.getElementById(containerId);
       if (!rows || !rows.length) {
@@ -1776,18 +1540,12 @@
         return;
       }
 
-      const width = 520;
-      const height = 210;
-      const padL = 42;
-      const padR = 42;
-      const padT = 18;
-      const padB = 30;
+      const width = 520, height = 210, padL = 44, padR = 44, padT = 18, padB = 30;
       const chartW = width - padL - padR;
       const chartH = height - padT - padB;
       const maxLoss = Math.max(0.1, ...rows.map((r) => r.train_loss || 0));
 
-      const xAt = (i) =>
-        rows.length === 1 ? padL + chartW / 2 : padL + (i / (rows.length - 1)) * chartW;
+      const xAt = (i) => (rows.length === 1 ? padL + chartW / 2 : padL + (i / (rows.length - 1)) * chartW);
       const yLoss = (v) => padT + chartH * (1 - v / maxLoss);
       const yF1 = (v) => padT + chartH * (1 - Math.max(0, Math.min(1, v)));
 
@@ -1799,20 +1557,17 @@
         svg.push(`<text x="${width - padR + 6}" y="${y + 4}" text-anchor="start" font-size="9.5" fill="${f1Color}">${Math.round(frac * 100)}%</text>`);
       });
 
-      const lossPoints = rows.map((r, i) => `${xAt(i)},${yLoss(r.train_loss || 0)}`).join(" ");
-      const f1Points = rows.map((r, i) => `${xAt(i)},${yF1(r.val_f1 || 0)}`).join(" ");
-
+      const lossPts = rows.map((r, i) => `${xAt(i)},${yLoss(r.train_loss || 0)}`).join(" ");
+      const f1Pts = rows.map((r, i) => `${xAt(i)},${yF1(r.val_f1 || 0)}`).join(" ");
       if (rows.length > 1) {
-        svg.push(`<polyline fill="none" stroke="${lossColor}" stroke-width="2.5" points="${lossPoints}" />`);
-        svg.push(`<polyline fill="none" stroke="${f1Color}" stroke-width="2.5" points="${f1Points}" />`);
+        svg.push(`<polyline fill="none" stroke="${lossColor}" stroke-width="2.5" points="${lossPts}" />`);
+        svg.push(`<polyline fill="none" stroke="${f1Color}" stroke-width="2.5" points="${f1Pts}" />`);
       }
 
       rows.forEach((r, i) => {
         const x = xAt(i);
-        const yl = yLoss(r.train_loss || 0);
-        const yf = yF1(r.val_f1 || 0);
-        svg.push(`<circle cx="${x}" cy="${yl}" r="4" fill="${lossColor}"><title>Época ${r.epoch} · Loss: ${r.train_loss}</title></circle>`);
-        svg.push(`<circle cx="${x}" cy="${yf}" r="4" fill="${f1Color}"><title>Época ${r.epoch} · Val F1: ${(r.val_f1 * 100).toFixed(2)}%</title></circle>`);
+        svg.push(`<circle cx="${x}" cy="${yLoss(r.train_loss || 0)}" r="4" fill="${lossColor}"><title>Época ${r.epoch} · Loss: ${r.train_loss}</title></circle>`);
+        svg.push(`<circle cx="${x}" cy="${yF1(r.val_f1 || 0)}" r="4" fill="${f1Color}"><title>Época ${r.epoch} · Val F1: ${(r.val_f1 * 100).toFixed(2)}%</title></circle>`);
         if (rows.length <= 15 || i === 0 || i === rows.length - 1 || i % Math.ceil(rows.length / 10) === 0) {
           svg.push(`<text x="${x}" y="${height - 8}" text-anchor="middle" font-size="9.5" fill="#5d554d">E${r.epoch}</text>`);
         }
@@ -1821,37 +1576,13 @@
       container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:230px;">${svg.join("")}</svg>`;
     }
 
-    function renderBigruTrainKpis(intentHist, nerHist) {
-      const iBest = intentHist?.best_val_f1 != null ? `${(intentHist.best_val_f1 * 100).toFixed(2)}%` : "—";
-      const iLast = intentHist?.history?.length ? intentHist.history[intentHist.history.length - 1] : null;
-      const iAcc = iLast?.val_acc != null ? `${(iLast.val_acc * 100).toFixed(2)}%` : "—";
-      const nBest = nerHist?.best_val_f1 != null ? `${(nerHist.best_val_f1 * 100).toFixed(2)}%` : "—";
-      const nLast = nerHist?.history?.length ? nerHist.history[nerHist.history.length - 1] : null;
-      const nLoss = nLast?.train_loss != null ? Number(nLast.train_loss).toFixed(4) : "—";
-
-      document.getElementById("bigruTrainKpis").innerHTML = `
-        <div class="kpi-card">
-          <div class="label">Etapa 1 · Mejor F1-Macro</div>
-          <div class="value">${iBest}</div>
-          <div class="sub">Épocas: ${intentHist?.epochs_completed ?? 0} · Última Val Acc: ${iAcc}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Etapa 2 · Mejor F1 NER</div>
-          <div class="value">${nBest}</div>
-          <div class="sub">Épocas: ${nerHist?.epochs_completed ?? 0} · Última CRF Loss: ${nLoss}</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Última Actualización Intención</div>
-          <div class="value" style="font-size:1.15rem;">${intentHist?.updated_at || "Sin registro"}</div>
-          <div class="sub">models_saved/intent_model.pt</div>
-        </div>
-        <div class="kpi-card">
-          <div class="label">Última Actualización NER</div>
-          <div class="value" style="font-size:1.15rem;">${nerHist?.updated_at || "Sin registro"}</div>
-          <div class="sub">models_saved/ner_model.pt</div>
-        </div>
-      `;
-    }
+    // --- POLLING Y CONTROL DE ENTRENAMIENTO ---
+    const trainBigruBtn = document.getElementById("trainBigruBtn");
+    const bigruOutputEl = document.getElementById("bigruTrainingOutput");
+    const bigruStageText = document.getElementById("bigruStageText");
+    const bigruProgressLabel = document.getElementById("bigruProgressLabel");
+    const bigruProgressFill = document.getElementById("bigruProgressFill");
+    const lastTrainedLabel = document.getElementById("lastTrainedLabel");
 
     async function refreshBigruTrainStatus() {
       try {
@@ -1859,26 +1590,43 @@
         const data = await res.json();
         if (!data.ok) return;
 
-        trainBigruBtn.disabled = Boolean(data.training);
-        trainBigruBtn.textContent = data.training ? "Entrenando Bi-GRU..." : "Iniciar Entrenamiento Bi-GRU";
-        bigruStatusLabel.textContent = data.error ? `Error: ${data.error}` : (data.stage || "Listo");
+        isBigruTraining = Boolean(data.training);
+        trainBigruBtn.disabled = isBigruTraining;
+        trainBigruBtn.textContent = isBigruTraining ? "Entrenando..." : "Entrenar";
+
+        bigruStageText.textContent = data.error ? `Error: ${data.error}` : (data.stage || "Listo para entrenar");
+        bigruProgressLabel.textContent = `${data.progress_pct}% (${data.steps_done}/${data.steps_total})`;
+        bigruProgressFill.style.width = `${data.progress_pct}%`;
+        lastTrainedLabel.textContent = `Último entrenamiento: ${data.last_trained_at || "Sin registro"}`;
+
+        const desiredGraph = data.active_key === "ner" ? "ner" : "intent";
+        if (desiredGraph !== nnCurrentGraphMode) {
+          nnCurrentGraphMode = desiredGraph;
+          buildNeuralGraphSvg(nnCurrentGraphMode);
+        }
 
         if (data.output) {
-          const atBottom = bigruOutputEl.scrollHeight - bigruOutputEl.scrollTop <= bigruOutputEl.clientHeight + 40;
+          const atBottom = bigruOutputEl.scrollHeight - bigruOutputEl.scrollTop <= bigruOutputEl.clientHeight + 45;
           bigruOutputEl.textContent = data.output;
           if (atBottom) bigruOutputEl.scrollTop = bigruOutputEl.scrollHeight;
         }
 
-        renderBigruTrainKpis(data.intent_history, data.ner_history);
+        if (data.intent_history?.best_val_f1 != null) {
+          document.getElementById("intentBestLabel").textContent = `Mejor F1: ${(data.intent_history.best_val_f1 * 100).toFixed(2)}%`;
+        }
+        if (data.ner_history?.best_val_f1 != null) {
+          document.getElementById("nerBestLabel").textContent = `Mejor F1: ${(data.ner_history.best_val_f1 * 100).toFixed(2)}%`;
+        }
+
         renderBigruDualChart("bigruIntentChart", data.intent_history?.history || [], "#c84b31", "#2b6b3e");
         renderBigruDualChart("bigruNerChart", data.ner_history?.history || [], "#9c5d0f", "#264d7a");
 
-        if (wasBigruTraining && !data.training) {
+        if (wasBigruTraining && !isBigruTraining) {
           loadStatus();
         }
-        wasBigruTraining = Boolean(data.training);
+        wasBigruTraining = isBigruTraining;
       } catch {
-        // Silencioso si el servidor se reinicia
+        // Silencioso durante reinicios
       }
     }
 
@@ -1886,14 +1634,18 @@
       const mode = document.getElementById("bigruTrainMode").value;
       const epochs = Number(document.getElementById("bigruEpochs").value) || 12;
       const batchSize = Number(document.getElementById("bigruBatchSize").value) || 32;
+      const lr = Number(document.getElementById("bigruLr").value) || 0.001;
+
+      nnCurrentGraphMode = mode === "ner" ? "ner" : "intent";
+      buildNeuralGraphSvg(nnCurrentGraphMode);
 
       trainBigruBtn.disabled = true;
-      bigruOutputEl.textContent = "Iniciando entrenamiento Bi-GRU...";
+      bigruOutputEl.textContent = "Iniciando entrenamiento Bi-GRU desde cero...";
       try {
         const res = await fetch("/api/train_bigru", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ mode, epochs, batch_size: batchSize }),
+          body: JSON.stringify({ mode, epochs, batch_size: batchSize, lr }),
         });
         const data = await res.json();
         if (!data.ok) {
@@ -1901,6 +1653,7 @@
           trainBigruBtn.disabled = false;
         } else {
           wasBigruTraining = true;
+          isBigruTraining = true;
         }
         refreshBigruTrainStatus();
       } catch (err) {
@@ -1909,8 +1662,10 @@
       }
     });
 
-    setInterval(refreshBigruTrainStatus, 1500);
+    buildNeuralGraphSvg("intent");
+    loadStatus();
     refreshBigruTrainStatus();
+    setInterval(refreshBigruTrainStatus, 1500);
   </script>
 </body>
 </html>
