@@ -1,5 +1,5 @@
 {
-  "evaluated_at": "2026-11-25 02:44:27",
+  "evaluated_at": "2026-11-26 21:40:26",
   "test_samples": 389,
   "total_orders": 288,
   "intent_accuracy": 0.8997,
@@ -101,5 +101,5 @@
   "json_exact_match": 0.5312,
   "order_exact_match": 0.3056,
   "text_reduction": 0.3259,
-  "avg_latency_ms": 23.48
+  "avg_latency_ms": 29.61
 }

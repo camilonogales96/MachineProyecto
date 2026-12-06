@@ -698,6 +698,119 @@
       background: var(--bg);
       border-top: 1.5px solid var(--ink);
     }
+
+    /* Training Tab */
+    .training-view { display: none; }
+    .training-view.active { display: block; }
+
+    .train-controls {
+      display: grid;
+      grid-template-columns: 1.6fr 0.7fr 0.7fr 0.8fr auto;
+      gap: 12px;
+      align-items: end;
+    }
+
+    @media (max-width: 860px) {
+      .train-controls { grid-template-columns: 1fr 1fr; }
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      margin-bottom: 5px;
+    }
+
+    .field select, .field input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: #fcfaf5;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+
+    .field select:focus, .field input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .progress-wrap {
+      margin-top: 16px;
+    }
+
+    .progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      margin-bottom: 6px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: var(--bg-subtle);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--accent), var(--basil));
+      border-radius: 999px;
+      transition: width 0.35s ease;
+    }
+
+    .graph-stage {
+      background: #fcfaf5;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      overflow-x: auto;
+    }
+
+    .graph-node rect, .graph-node circle {
+      transition: all 0.25s ease;
+    }
+
+    .graph-node.active rect, .graph-node.active circle {
+      stroke: var(--accent) !important;
+      stroke-width: 2.8px !important;
+      filter: drop-shadow(0 0 8px rgba(200, 75, 49, 0.4));
+    }
+
+    @keyframes dashFlow {
+      to { stroke-dashoffset: -24; }
+    }
+
+    .edge-animated {
+      stroke-dasharray: 6 6;
+      animation: dashFlow 0.9s linear infinite;
+    }
+
+    .log-box {
+      margin: 0;
+      padding: 14px;
+      border-radius: 10px;
+      background: #1f1c19;
+      color: #e8e0d2;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      max-height: 220px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+    }
   </style>
 </head>
 <body>
@@ -715,6 +828,7 @@
         <div class="tabs" role="tablist">
           <button class="tab-btn active" data-tab="workspace" type="button">Analizador</button>
           <button class="tab-btn" data-tab="telemetry" type="button">Dataset y Modelo</button>
+          <button class="tab-btn" data-tab="training" type="button">Entrenamiento</button>
         </div>
       </div>
     </header>
@@ -845,6 +959,91 @@
         </div>
       </div>
     </section>
+
+    <!-- TAB 3: ENTRENAMIENTO -->
+    <section class="training-view" id="trainingView">
+      <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-title">
+          <span>Control de Entrenamiento (From Scratch · PyTorch)</span>
+          <span id="trainTimeInfo" style="font-weight:500;text-transform:none;letter-spacing:0;">Estado: en espera</span>
+        </div>
+
+        <div class="train-controls">
+          <div class="field">
+            <label for="trainMode">Modelo a entrenar</label>
+            <select id="trainMode">
+              <option value="both">Pipeline Completo (Etapa 1 + Etapa 2)</option>
+              <option value="intent">Solo Etapa 1 · Bi-GRU Intención</option>
+              <option value="ner">Solo Etapa 2 · Bi-GRU + CRF NER</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="trainEpochs">Épocas</label>
+            <input id="trainEpochs" type="number" min="1" max="30" value="12" />
+          </div>
+          <div class="field">
+            <label for="trainBatch">Batch Size</label>
+            <input id="trainBatch" type="number" min="8" max="128" step="8" value="32" />
+          </div>
+          <div class="field">
+            <label for="trainLr">Learning Rate</label>
+            <input id="trainLr" type="number" min="0.0001" max="0.05" step="0.0005" value="0.001" />
+          </div>
+          <button class="btn-primary" id="trainBtn" type="button" style="height:42px;padding:0 24px;">Entrenar</button>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-meta">
+            <strong id="trainStageLabel">Listo para iniciar el entrenamiento</strong>
+            <span id="trainProgressText" style="font-family:'JetBrains Mono',monospace;">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="trainProgressBar"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Grafo de red neuronal del entrenamiento -->
+      <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-title">
+          <span>Grafo de la Red Neuronal (Nodos, Conexiones Sinápticas y Backpropagation)</span>
+          <span style="font-weight:500;text-transform:none;letter-spacing:0;">Capas iluminadas en tiempo real durante el entrenamiento</span>
+        </div>
+        <div class="graph-stage" id="trainingGraph"></div>
+      </div>
+
+      <!-- Curvas en vivo por época -->
+      <div class="charts-grid">
+        <div class="panel">
+          <div class="panel-title">
+            <span>Curva de Pérdida por Época (Train Loss)</span>
+            <span style="font-weight:500;text-transform:none;letter-spacing:0;">Menor es mejor</span>
+          </div>
+          <div id="lossCurveChart">
+            <div class="empty-state">Presiona <strong>Entrenar</strong> para visualizar la evolución de la pérdida por época.</div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-title">
+            <span>Curva de Validación por Época (Val F1 / Accuracy)</span>
+            <span style="font-weight:500;text-transform:none;letter-spacing:0;">★ = Mejor checkpoint guardado</span>
+          </div>
+          <div id="valCurveChart">
+            <div class="empty-state">Las curvas de validación (F1 y Accuracy) se dibujarán en tiempo real durante el entrenamiento.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Log en vivo -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>Registro de Épocas en Vivo</span>
+          <span id="trainBestBadge" style="font-family:'JetBrains Mono',monospace;font-weight:600;color:var(--basil);"></span>
+        </div>
+        <pre class="log-box" id="trainLogBox">Esperando ejecución... Haz clic en "Entrenar" para iniciar el ciclo de entrenamiento.</pre>
+      </div>
+    </section>
   </div>
 
   <script>
@@ -877,6 +1076,7 @@
         const target = btn.dataset.tab;
         document.getElementById("workspaceView").classList.toggle("hidden", target !== "workspace");
         document.getElementById("telemetryView").classList.toggle("active", target === "telemetry");
+        document.getElementById("trainingView").classList.toggle("active", target === "training");
       });
     });
 
@@ -1447,7 +1647,384 @@
         .replaceAll('"', "&quot;");
     }
 
+    // =========================================================================
+    // PESTAÑA ENTRENAMIENTO: Grafo neuronal + Curvas en vivo + Polling
+    // =========================================================================
+    const trainBtn = document.getElementById("trainBtn");
+    let trainPollTimer = null;
+
+    trainBtn.addEventListener("click", startTrainingRun);
+    document.getElementById("trainMode").addEventListener("change", () => {
+      renderTrainingGraph({ running: false, active_node: "idle", stage: "idle" });
+    });
+
+    function renderTrainingGraph(state) {
+      const running = Boolean(state?.running);
+      const active = state?.active_node || "idle";
+      const stage = state?.stage || "idle";
+      const isNer = stage === "ner" || (!running && document.getElementById("trainMode")?.value === "ner");
+      const edgeAnim = running ? "edge-animated" : "";
+
+      // Definición de capas del grafo neuronal (nodos circulares)
+      const layers = [
+        {
+          id: "data",
+          title: "Entrada",
+          sub: "Tokens → IDs",
+          x: 78,
+          fill: "#fffdf9",
+          stroke: "#8b8176",
+          nodes: ["x₁", "x₂", "x₃", "x₄"],
+        },
+        {
+          id: "embedding",
+          title: "Embedding",
+          sub: "128 dims",
+          x: 235,
+          fill: "#fdf1dc",
+          stroke: "#9c5d0f",
+          nodes: ["e₁", "e₂", "e₃", "e₄", "e₅"],
+        },
+        {
+          id: "bigru",
+          title: "Bi-GRU L1",
+          sub: "Fwd ↔ Bwd",
+          x: 405,
+          fill: "#e7f3ea",
+          stroke: "#2b6b3e",
+          nodes: ["h₁", "h₂", "h₃", "h₄", "h₅", "h₆"],
+        },
+        {
+          id: isNer ? "crf" : "pooling",
+          title: isNer ? "Bi-GRU + CRF" : "Bi-GRU + Pool",
+          sub: isNer ? "Viterbi 18 tags" : "MLP 256→128",
+          x: 575,
+          fill: isNer ? "#f4eaf5" : "#e5eff9",
+          stroke: isNer ? "#6d3b6e" : "#264d7a",
+          nodes: ["z₁", "z₂", "z₃", "z₄", "z₅"],
+        },
+        {
+          id: "loss",
+          title: isNer ? "Salida BIO" : "Salida (4)",
+          sub: isNer ? "CRF NLL Loss" : "CrossEntropy",
+          x: 745,
+          fill: "#fbe8e8",
+          stroke: "#9b2626",
+          nodes: isNer ? ["PROD", "CANT", "EXCL", "O"] : ["PED", "CON", "REC", "SAL"],
+        },
+      ];
+
+      // Calcular coordenadas (x, y) de cada nodo
+      const topY = 46;
+      const bottomY = 236;
+      const layerCoords = layers.map((layer) => {
+        const count = layer.nodes.length;
+        const step = count > 1 ? (bottomY - topY) / (count - 1) : 0;
+        const pts = layer.nodes.map((lbl, idx) => ({
+          x: layer.x,
+          y: topY + idx * step,
+          label: lbl,
+        }));
+        return { ...layer, pts };
+      });
+
+      // Aristas (conexiones sinápticas entre capas adyacentes)
+      let edgesSvg = [];
+      for (let li = 0; li < layerCoords.length - 1; li++) {
+        const srcLayer = layerCoords[li];
+        const dstLayer = layerCoords[li + 1];
+        const isHighlighted = running && (active === srcLayer.id || active === dstLayer.id);
+        const strokeColor = isHighlighted ? "#c84b31" : "#cfc5b4";
+        const strokeOpacity = isHighlighted ? "0.75" : "0.55";
+        const sw = isHighlighted ? "1.6" : "1.1";
+        srcLayer.pts.forEach((p1) => {
+          dstLayer.pts.forEach((p2) => {
+            edgesSvg.push(
+              `<line x1="${p1.x + 17}" y1="${p1.y}" x2="${p2.x - 17}" y2="${p2.y}" ` +
+              `stroke="${strokeColor}" stroke-opacity="${strokeOpacity}" stroke-width="${sw}" class="${isHighlighted ? edgeAnim : ""}" />`
+            );
+          });
+        });
+      }
+
+      // Conexiones recurrentes verticales dentro de Bi-GRU (Forward ↔ Backward)
+      const gruLayer = layerCoords[2];
+      for (let i = 0; i < gruLayer.pts.length - 1; i++) {
+        const a = gruLayer.pts[i];
+        const b = gruLayer.pts[i + 1];
+        edgesSvg.push(
+          `<path d="M ${a.x + 14} ${a.y + 8} Q ${a.x + 28} ${(a.y + b.y) / 2} ${b.x + 14} ${b.y - 8}" ` +
+          `fill="none" stroke="#2b6b3e" stroke-opacity="0.55" stroke-width="1.3" stroke-dasharray="3 2" />`
+        );
+      }
+
+      // Nodo de Pérdida + Adam (a la derecha) y arco de Backpropagation
+      const lossNodeActive = running && (active === "loss" || active === "adam");
+      const adamX = 875;
+      const adamY = 141;
+
+      layerCoords[4].pts.forEach((p) => {
+        edgesSvg.push(
+          `<line x1="${p.x + 18}" y1="${p.y}" x2="${adamX - 28}" y2="${adamY}" ` +
+          `stroke="${lossNodeActive ? "#c84b31" : "#b8ab98"}" stroke-width="${lossNodeActive ? "1.8" : "1.2"}" class="${lossNodeActive ? edgeAnim : ""}" />`
+        );
+      });
+
+      // Arco inferior de Backpropagation (Adam -> capas ocultas y Embedding)
+      const backpropOpacity = running ? "0.95" : "0.55";
+      const backpropSvg = `
+        <path d="M ${adamX} ${adamY + 30} L ${adamX} 282 L 235 282 L 235 256" fill="none" stroke="#c84b31" stroke-opacity="${backpropOpacity}" stroke-width="2" stroke-dasharray="6 5" class="${edgeAnim}" marker-end="url(#arrowBack)" />
+        <path d="M 405 282 L 405 256" fill="none" stroke="#c84b31" stroke-opacity="${backpropOpacity}" stroke-width="2" stroke-dasharray="6 5" class="${edgeAnim}" marker-end="url(#arrowBack)" />
+        <path d="M 575 282 L 575 256" fill="none" stroke="#c84b31" stroke-opacity="${backpropOpacity}" stroke-width="2" stroke-dasharray="6 5" class="${edgeAnim}" marker-end="url(#arrowBack)" />
+        <text x="555" y="298" text-anchor="middle" font-size="10.5" font-weight="700" fill="#c84b31">← Backpropagation · Actualización de pesos sinápticos (Optimizador Adam)</text>
+      `;
+
+      // Render de nodos circulares por capa
+      let nodesSvg = [];
+      layerCoords.forEach((layer) => {
+        const isLayerActive = running && active === layer.id;
+        const cls = isLayerActive ? "graph-node active" : "graph-node";
+        nodesSvg.push(
+          `<text x="${layer.x}" y="16" text-anchor="middle" font-size="11" font-weight="700" fill="#1e1a17">${layer.title}</text>` +
+          `<text x="${layer.x}" y="29" text-anchor="middle" font-size="9.5" fill="#5d554d">${layer.sub}</text>`
+        );
+        layer.pts.forEach((pt) => {
+          nodesSvg.push(
+            `<g class="${cls}">` +
+            `<circle cx="${pt.x}" cy="${pt.y}" r="16" fill="${isLayerActive ? "#fff3ef" : layer.fill}" stroke="${layer.stroke}" stroke-width="1.8"><title>${layer.title} · Nodo ${pt.label}</title></circle>` +
+            `<text x="${pt.x}" y="${pt.y + 3.5}" text-anchor="middle" font-size="9.5" font-weight="700" font-family="JetBrains Mono, monospace" fill="#1e1a17">${pt.label}</text>` +
+            `</g>`
+          );
+        });
+      });
+
+      // Nodo Loss / Adam circular grande
+      nodesSvg.push(
+        `<g class="${lossNodeActive ? "graph-node active" : "graph-node"}">` +
+        `<circle cx="${adamX}" cy="${adamY}" r="28" fill="${lossNodeActive ? "#fff3ef" : "#ede6d8"}" stroke="#c84b31" stroke-width="2"><title>Cálculo de Pérdida y Optimizador Adam</title></circle>` +
+        `<text x="${adamX}" y="${adamY - 2}" text-anchor="middle" font-size="10" font-weight="700" fill="#9b2626">Loss</text>` +
+        `<text x="${adamX}" y="${adamY + 11}" text-anchor="middle" font-size="9" font-family="JetBrains Mono, monospace" fill="#1e1a17">Adam</text>` +
+        `</g>`
+      );
+
+      document.getElementById("trainingGraph").innerHTML = `
+        <svg viewBox="0 0 940 310" width="100%" style="min-width:680px;max-height:315px;" role="img" aria-label="Grafo de red neuronal y backpropagation">
+          <defs>
+            <marker id="arrowBack" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#c84b31" />
+            </marker>
+          </defs>
+          ${edgesSvg.join("")}
+          ${backpropSvg}
+          ${nodesSvg.join("")}
+        </svg>
+      `;
+    }
+
+    function renderLineChartSvg(seriesList, yLabel, yFixedMax = null) {
+      const allPoints = seriesList.flatMap((s) => s.points);
+      if (!allPoints.length) {
+        return `<div class="empty-state">Sin puntos registrados todavía.</div>`;
+      }
+
+      const width = 480;
+      const height = 205;
+      const padL = 44;
+      const padR = 16;
+      const padT = 18;
+      const padB = 30;
+      const plotW = width - padL - padR;
+      const plotH = height - padT - padB;
+
+      const maxEpoch = Math.max(2, ...allPoints.map((p) => p.x));
+      const maxY = yFixedMax !== null ? yFixedMax : Math.max(0.1, ...allPoints.map((p) => p.y)) * 1.1;
+
+      const sx = (ep) => padL + ((ep - 1) / Math.max(1, maxEpoch - 1)) * plotW;
+      const sy = (val) => padT + plotH - (Math.min(val, maxY) / maxY) * plotH;
+
+      let svg = [];
+      // Grid Y
+      [0, 0.25, 0.5, 0.75, 1].forEach((f) => {
+        const y = padT + plotH * (1 - f);
+        const v = maxY * f;
+        const lbl = yFixedMax === 1 ? `${Math.round(v * 100)}%` : v.toFixed(2);
+        svg.push(`<line x1="${padL}" y1="${y}" x2="${width - padR}" y2="${y}" stroke="#e7dfd1" stroke-dasharray="3 3" />`);
+        svg.push(`<text x="${padL - 6}" y="${y + 3.5}" text-anchor="end" font-size="9.5" fill="#5d554d">${lbl}</text>`);
+      });
+
+      // X axis labels
+      for (let ep = 1; ep <= maxEpoch; ep++) {
+        if (maxEpoch <= 12 || ep === 1 || ep === maxEpoch || ep % 2 === 0) {
+          svg.push(`<text x="${sx(ep)}" y="${height - 8}" text-anchor="middle" font-size="9.5" fill="#5d554d">E${ep}</text>`);
+        }
+      }
+
+      // Lines & markers
+      seriesList.forEach((s) => {
+        if (!s.points.length) return;
+        const pathD = s.points
+          .map((p, idx) => `${idx === 0 ? "M" : "L"} ${sx(p.x).toFixed(1)} ${sy(p.y).toFixed(1)}`)
+          .join(" ");
+        svg.push(`<path d="${pathD}" fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />`);
+        s.points.forEach((p) => {
+          const cx = sx(p.x).toFixed(1);
+          const cy = sy(p.y).toFixed(1);
+          const r = p.best ? 5.2 : 3.4;
+          const valStr = yFixedMax === 1 ? `${(p.y * 100).toFixed(2)}%` : p.y.toFixed(4);
+          svg.push(
+            `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${p.best ? "#fff" : s.color}" stroke="${s.color}" stroke-width="2">` +
+            `<title>${s.label} · Época ${p.x}: ${valStr}${p.best ? " (Mejor)" : ""}</title></circle>`
+          );
+        });
+      });
+
+      const legend = seriesList
+        .filter((s) => s.points.length > 0)
+        .map((s) => `<span class="legend-item"><span class="legend-swatch" style="background:${s.color};"></span>${s.label}</span>`)
+        .join("");
+
+      return `
+        <svg viewBox="0 0 ${width} ${height}" width="100%" style="max-height:225px;" role="img" aria-label="${yLabel}">
+          ${svg.join("")}
+        </svg>
+        <div class="chart-legend">${legend}</div>
+      `;
+    }
+
+    function renderTrainingState(st) {
+      renderTrainingGraph(st);
+
+      document.getElementById("trainStageLabel").textContent = st.stage_label || "Listo para entrenar";
+      document.getElementById("trainProgressText").textContent = `${st.progress_pct ?? 0}% (${st.current_epoch ?? 0}/${st.total_epochs ?? 0})`;
+      document.getElementById("trainProgressBar").style.width = `${st.progress_pct ?? 0}%`;
+
+      if (st.running) {
+        trainBtn.disabled = true;
+        trainBtn.textContent = "Entrenando...";
+        document.getElementById("trainTimeInfo").textContent = `Iniciado: ${st.started_at || ""}`;
+      } else {
+        trainBtn.disabled = false;
+        trainBtn.textContent = "Entrenar";
+        document.getElementById("trainTimeInfo").textContent = st.finished_at
+          ? `Último entrenamiento: ${st.finished_at}`
+          : st.error
+          ? `Error: ${st.error}`
+          : "Estado: en espera";
+      }
+
+      const bestParts = [];
+      if (st.best_intent_f1 !== null && st.best_intent_f1 !== undefined) {
+        bestParts.push(`Mejor F1 Intención: ${(st.best_intent_f1 * 100).toFixed(2)}%`);
+      }
+      if (st.best_ner_f1 !== null && st.best_ner_f1 !== undefined) {
+        bestParts.push(`Mejor F1 NER: ${(st.best_ner_f1 * 100).toFixed(2)}%`);
+      }
+      document.getElementById("trainBestBadge").textContent = bestParts.join(" · ");
+
+      const intentHist = st.intent_history || [];
+      const nerHist = st.ner_history || [];
+
+      if (intentHist.length || nerHist.length) {
+        document.getElementById("lossCurveChart").innerHTML = renderLineChartSvg(
+          [
+            {
+              label: "Loss Intención (CE)",
+              color: "#c84b31",
+              points: intentHist.map((p) => ({ x: p.epoch, y: p.train_loss, best: false })),
+            },
+            {
+              label: "Loss NER (CRF NLL)",
+              color: "#264d7a",
+              points: nerHist.map((p) => ({ x: p.epoch, y: p.train_loss, best: false })),
+            },
+          ],
+          "Train Loss"
+        );
+
+        document.getElementById("valCurveChart").innerHTML = renderLineChartSvg(
+          [
+            {
+              label: "Intención Val F1",
+              color: "#2b6b3e",
+              points: intentHist.map((p) => ({ x: p.epoch, y: p.val_f1, best: p.best })),
+            },
+            {
+              label: "Intención Val Acc",
+              color: "#9c5d0f",
+              points: intentHist.map((p) => ({ x: p.epoch, y: p.val_acc, best: false })),
+            },
+            {
+              label: "NER Val F1",
+              color: "#6d3b6e",
+              points: nerHist.map((p) => ({ x: p.epoch, y: p.val_f1, best: p.best })),
+            },
+          ],
+          "Métricas de Validación",
+          1
+        );
+      }
+
+      const logBox = document.getElementById("trainLogBox");
+      if (st.logs && st.logs.length) {
+        logBox.textContent = st.logs.join("\n");
+        logBox.scrollTop = logBox.scrollHeight;
+      }
+    }
+
+    async function pollTrainingStatus() {
+      try {
+        const res = await fetch("/api/train/status");
+        const st = await res.json();
+        renderTrainingState(st);
+        if (st.running) {
+          trainPollTimer = setTimeout(pollTrainingStatus, 800);
+        } else {
+          if (trainPollTimer) {
+            clearTimeout(trainPollTimer);
+            trainPollTimer = null;
+          }
+          if (st.stage === "done") {
+            loadStatus();
+          }
+        }
+      } catch {
+        trainPollTimer = null;
+      }
+    }
+
+    async function startTrainingRun() {
+      const payload = {
+        mode: document.getElementById("trainMode").value,
+        epochs: parseInt(document.getElementById("trainEpochs").value, 10) || 12,
+        batch_size: parseInt(document.getElementById("trainBatch").value, 10) || 32,
+        lr: parseFloat(document.getElementById("trainLr").value) || 0.001,
+      };
+      trainBtn.disabled = true;
+      trainBtn.textContent = "Iniciando...";
+      try {
+        const res = await fetch("/api/train/start", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          document.getElementById("trainStageLabel").textContent = data.error || "No se pudo iniciar el entrenamiento.";
+          trainBtn.disabled = false;
+          trainBtn.textContent = "Entrenar";
+          return;
+        }
+        renderTrainingState(data.status);
+        pollTrainingStatus();
+      } catch {
+        document.getElementById("trainStageLabel").textContent = "Error de red al iniciar entrenamiento.";
+        trainBtn.disabled = false;
+        trainBtn.textContent = "Entrenar";
+      }
+    }
+
     loadStatus();
+    pollTrainingStatus();
   </script>
 </body>
 </html>

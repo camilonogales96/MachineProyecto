@@ -13,6 +13,7 @@ import collections
 import json
 import os
 import sys
+import threading
 import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -28,6 +29,7 @@ DATASET_DIR = os.path.join(PROJECT_ROOT, "data", "dataset")
 MODELS_DIR = os.path.join(PROJECT_ROOT, "models_saved")
 ONTOLOGY_PATH = os.path.join(PROJECT_ROOT, "data", "menu_ontology.json")
 EVAL_CACHE_PATH = os.path.join(MODELS_DIR, "eval_metrics.json")
+TRAIN_HISTORY_PATH = os.path.join(MODELS_DIR, "train_history.json")
 
 INTENT_CLASSES = ["pedido", "consulta", "reclamo", "saludo_otro"]
 
@@ -108,7 +110,386 @@ class PipelineService:
         self.device = device
         self.pipeline = None
         self.load_error: Optional[str] = None
+        self._train_lock = threading.Lock()
+        self._train_state: Dict[str, Any] = self._default_train_state()
+        self._load_saved_train_history()
         self._load_pipeline()
+
+    def _default_train_state(self) -> Dict[str, Any]:
+        return {
+            "running": False,
+            "mode": "both",
+            "stage": "idle",
+            "stage_label": "Listo para entrenar",
+            "active_node": "idle",
+            "current_epoch": 0,
+            "total_epochs": 0,
+            "progress_pct": 0.0,
+            "epochs_config": 12,
+            "batch_size_config": 32,
+            "lr_config": 0.001,
+            "intent_history": [],
+            "ner_history": [],
+            "best_intent_f1": None,
+            "best_ner_f1": None,
+            "logs": [],
+            "error": None,
+            "started_at": None,
+            "finished_at": None,
+        }
+
+    def _load_saved_train_history(self) -> None:
+        if os.path.exists(TRAIN_HISTORY_PATH):
+            try:
+                with open(TRAIN_HISTORY_PATH, "r", encoding="utf-8") as f:
+                    saved = json.load(f)
+                self._train_state.update(saved)
+                self._train_state["running"] = False
+            except Exception:
+                pass
+
+    def _save_train_history(self) -> None:
+        os.makedirs(MODELS_DIR, exist_ok=True)
+        with self._train_lock:
+            snapshot = dict(self._train_state)
+        with open(TRAIN_HISTORY_PATH, "w", encoding="utf-8") as f:
+            json.dump(snapshot, f, ensure_ascii=False, indent=2)
+
+    def _log_train(self, message: str) -> None:
+        ts = time.strftime("%H:%M:%S")
+        with self._train_lock:
+            self._train_state["logs"].append(f"[{ts}] {message}")
+            self._train_state["logs"] = self._train_state["logs"][-80:]
+
+    def get_training_status(self) -> Dict[str, Any]:
+        with self._train_lock:
+            return dict(self._train_state)
+
+    def start_training(
+        self,
+        mode: str = "both",
+        epochs: int = 12,
+        batch_size: int = 32,
+        lr: float = 0.001,
+    ) -> Dict[str, Any]:
+        if mode not in ("intent", "ner", "both"):
+            return {"ok": False, "error": "Modo de entrenamiento inválido."}
+
+        epochs = max(1, min(30, int(epochs)))
+        batch_size = max(8, min(128, int(batch_size)))
+        lr = max(1e-5, min(0.1, float(lr)))
+
+        with self._train_lock:
+            if self._train_state["running"]:
+                return {"ok": False, "error": "Ya hay un entrenamiento en curso."}
+
+            self._train_state = self._default_train_state()
+            self._train_state.update(
+                {
+                    "running": True,
+                    "mode": mode,
+                    "stage": "loading",
+                    "stage_label": "Cargando PyTorch y datasets...",
+                    "active_node": "data",
+                    "total_epochs": epochs * (2 if mode == "both" else 1),
+                    "epochs_config": epochs,
+                    "batch_size_config": batch_size,
+                    "lr_config": lr,
+                    "started_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                }
+            )
+
+        worker = threading.Thread(
+            target=self._run_training_worker,
+            args=(mode, epochs, batch_size, lr),
+            daemon=True,
+        )
+        worker.start()
+        return {"ok": True, "status": self.get_training_status()}
+
+    def _run_training_worker(
+        self,
+        mode: str,
+        epochs: int,
+        batch_size: int,
+        lr: float,
+    ) -> None:
+        try:
+            import torch
+            import torch.nn as nn
+            from torch.utils.data import DataLoader
+            from sklearn.metrics import accuracy_score, f1_score
+
+            from src.preprocessing.vocabulary import Vocabulary, TagVocabulary
+            from src.models.intent_classifier import BiGRUIntentClassifier
+            from src.models.ner_tagger import BiGRUNERTagger
+            from src.train_intent import INTENT_MAP, IntentDataset, collate_fn
+            from src.train_ner import NERDataset, ner_collate_fn
+
+            dev = "cuda" if (self.device == "cuda" and torch.cuda.is_available()) else "cpu"
+            os.makedirs(MODELS_DIR, exist_ok=True)
+
+            self._log_train(f"Iniciando entrenamiento ({mode}) en {dev.upper()} | épocas={epochs}, batch={batch_size}, lr={lr}")
+
+            with open(os.path.join(DATASET_DIR, "train.json"), "r", encoding="utf-8") as f:
+                train_data = json.load(f)
+            with open(os.path.join(DATASET_DIR, "val.json"), "r", encoding="utf-8") as f:
+                val_data = json.load(f)
+
+            self._log_train(f"Datasets cargados: {len(train_data)} train, {len(val_data)} val.")
+
+            # Construir/cargar vocabulario
+            vocab_path = os.path.join(MODELS_DIR, "vocab.json")
+            vocab = Vocabulary()
+            vocab.build_vocab([d["tokens"] for d in train_data], min_freq=1)
+            vocab.save(vocab_path)
+            with open(os.path.join(MODELS_DIR, "intent_map.json"), "w", encoding="utf-8") as f:
+                json.dump(INTENT_MAP, f, indent=2)
+            self._log_train(f"Vocabulario actualizado: {len(vocab)} tokens.")
+
+            completed_steps = 0
+            total_steps = epochs * (2 if mode == "both" else 1)
+
+            # -------- ETAPA 1: Bi-GRU INTENCIÓN --------
+            if mode in ("intent", "both"):
+                with self._train_lock:
+                    self._train_state["stage"] = "intent"
+                    self._train_state["stage_label"] = "Etapa 1 · Entrenando Bi-GRU (Intención)"
+                    self._train_state["active_node"] = "embedding"
+
+                train_ds = IntentDataset(train_data, vocab)
+                val_ds = IntentDataset(val_data, vocab)
+                train_loader = DataLoader(
+                    train_ds,
+                    batch_size=batch_size,
+                    shuffle=True,
+                    collate_fn=lambda b: collate_fn(b, vocab.pad_idx),
+                )
+                val_loader = DataLoader(
+                    val_ds,
+                    batch_size=batch_size,
+                    shuffle=False,
+                    collate_fn=lambda b: collate_fn(b, vocab.pad_idx),
+                )
+
+                model = BiGRUIntentClassifier(
+                    vocab_size=len(vocab),
+                    embedding_dim=128,
+                    hidden_dim=128,
+                    num_classes=len(INTENT_MAP),
+                    num_layers=2,
+                    dropout=0.3,
+                    pad_idx=vocab.pad_idx,
+                ).to(dev)
+
+                criterion = nn.CrossEntropyLoss()
+                optimizer = torch.optim.Adam(model.parameters(), lr=lr, weight_decay=1e-5)
+                scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+                    optimizer, mode="max", factor=0.5, patience=2
+                )
+
+                best_f1 = -1.0
+                intent_path = os.path.join(MODELS_DIR, "intent_model.pt")
+                nodes_cycle = ["embedding", "bigru", "pooling", "loss", "adam"]
+
+                for ep in range(1, epochs + 1):
+                    model.train()
+                    total_loss = 0.0
+                    with self._train_lock:
+                        self._train_state["active_node"] = nodes_cycle[(ep - 1) % len(nodes_cycle)]
+                        self._train_state["stage_label"] = f"Etapa 1 · Bi-GRU Intención (Época {ep}/{epochs})"
+
+                    for x_b, y_b in train_loader:
+                        x_b, y_b = x_b.to(dev), y_b.to(dev)
+                        optimizer.zero_grad()
+                        logits = model(x_b)
+                        loss = criterion(logits, y_b)
+                        loss.backward()
+                        nn.utils.clip_grad_norm_(model.parameters(), max_norm=5.0)
+                        optimizer.step()
+                        total_loss += loss.item()
+
+                    avg_loss = total_loss / max(1, len(train_loader))
+
+                    model.eval()
+                    v_preds, v_targets = [], []
+                    with torch.no_grad():
+                        for x_v, y_v in val_loader:
+                            logits = model(x_v.to(dev))
+                            v_preds.extend(torch.argmax(logits, dim=-1).cpu().tolist())
+                            v_targets.extend(y_v.tolist())
+
+                    val_acc = float(accuracy_score(v_targets, v_preds))
+                    val_f1 = float(f1_score(v_targets, v_preds, average="macro", zero_division=0))
+                    scheduler.step(val_f1)
+                    curr_lr = float(optimizer.param_groups[0]["lr"])
+
+                    is_best = val_f1 > best_f1
+                    if is_best:
+                        best_f1 = val_f1
+                        torch.save(model.state_dict(), intent_path)
+
+                    completed_steps += 1
+                    point = {
+                        "epoch": ep,
+                        "train_loss": round(avg_loss, 4),
+                        "val_acc": round(val_acc, 4),
+                        "val_f1": round(val_f1, 4),
+                        "lr": round(curr_lr, 6),
+                        "best": is_best,
+                    }
+                    with self._train_lock:
+                        self._train_state["intent_history"].append(point)
+                        self._train_state["best_intent_f1"] = round(best_f1, 4)
+                        self._train_state["current_epoch"] = completed_steps
+                        self._train_state["progress_pct"] = round((completed_steps / total_steps) * 100, 1)
+
+                    star = " ★ mejor" if is_best else ""
+                    self._log_train(
+                        f"[Intención] Época {ep:02d}/{epochs:02d} | Loss: {avg_loss:.4f} | Val Acc: {val_acc*100:.2f}% | Val F1: {val_f1*100:.2f}%{star}"
+                    )
+
+            # -------- ETAPA 2: Bi-GRU + CRF NER --------
+            if mode in ("ner", "both"):
+                with self._train_lock:
+                    self._train_state["stage"] = "ner"
+                    self._train_state["stage_label"] = "Etapa 2 · Entrenando Bi-GRU + CRF (NER)"
+                    self._train_state["active_node"] = "crf"
+
+                tag_vocab = TagVocabulary(pad_tag="<PAD>")
+                tag_vocab.build_vocab([d["bio_tags"] for d in train_data if "bio_tags" in d])
+                tag_vocab.save(os.path.join(MODELS_DIR, "tag_vocab.json"))
+                pad_tag_id = tag_vocab.tag2id["<PAD>"]
+
+                train_ner_ds = NERDataset(train_data, vocab, tag_vocab)
+                val_ner_ds = NERDataset(val_data, vocab, tag_vocab)
+                train_ner_loader = DataLoader(
+                    train_ner_ds,
+                    batch_size=batch_size,
+                    shuffle=True,
+                    collate_fn=lambda b: ner_collate_fn(b, vocab.pad_idx, pad_tag_id),
+                )
+                val_ner_loader = DataLoader(
+                    val_ner_ds,
+                    batch_size=batch_size,
+                    shuffle=False,
+                    collate_fn=lambda b: ner_collate_fn(b, vocab.pad_idx, pad_tag_id),
+                )
+
+                ner_lr = lr * 3.0 if mode == "both" else lr
+                ner_model = BiGRUNERTagger(
+                    vocab_size=len(vocab),
+                    num_tags=len(tag_vocab),
+                    embedding_dim=128,
+                    hidden_dim=128,
+                    num_layers=2,
+                    dropout=0.3,
+                    pad_idx=vocab.pad_idx,
+                ).to(dev)
+
+                optimizer = torch.optim.Adam(ner_model.parameters(), lr=ner_lr, weight_decay=1e-5)
+                scheduler = torch.optim.lr_scheduler.ReduceLROnPlateau(
+                    optimizer, mode="max", factor=0.5, patience=2
+                )
+
+                try:
+                    from seqeval.metrics import f1_score as seqeval_f1
+                except Exception:
+                    seqeval_f1 = None
+
+                best_ner_f1 = -1.0
+                ner_path = os.path.join(MODELS_DIR, "ner_model.pt")
+                ner_nodes = ["embedding", "bigru", "crf", "loss", "adam"]
+
+                for ep in range(1, epochs + 1):
+                    ner_model.train()
+                    total_loss = 0.0
+                    with self._train_lock:
+                        self._train_state["active_node"] = ner_nodes[(ep - 1) % len(ner_nodes)]
+                        self._train_state["stage_label"] = f"Etapa 2 · Bi-GRU + CRF NER (Época {ep}/{epochs})"
+
+                    for x_b, y_b, _ in train_ner_loader:
+                        x_b, y_b = x_b.to(dev), y_b.to(dev)
+                        optimizer.zero_grad()
+                        loss = ner_model(x_b, y_b)
+                        loss.backward()
+                        nn.utils.clip_grad_norm_(ner_model.parameters(), max_norm=5.0)
+                        optimizer.step()
+                        total_loss += loss.item()
+
+                    avg_loss = total_loss / max(1, len(train_ner_loader))
+
+                    ner_model.eval()
+                    pred_seqs, true_seqs = [], []
+                    tok_ok, tok_tot = 0, 0
+                    with torch.no_grad():
+                        for x_v, _, raw_tags in val_ner_loader:
+                            paths = ner_model.decode(x_v.to(dev))
+                            for path, truth in zip(paths, raw_tags):
+                                p_str = tag_vocab.decode(path)[: len(truth)]
+                                pred_seqs.append(p_str)
+                                true_seqs.append(truth)
+                                for pt, tt in zip(p_str, truth):
+                                    tok_tot += 1
+                                    if pt == tt:
+                                        tok_ok += 1
+
+                    tok_acc = tok_ok / max(1, tok_tot)
+                    val_f1 = float(seqeval_f1(true_seqs, pred_seqs)) if seqeval_f1 else tok_acc
+                    scheduler.step(val_f1)
+                    curr_lr = float(optimizer.param_groups[0]["lr"])
+
+                    is_best = val_f1 > best_ner_f1
+                    if is_best:
+                        best_ner_f1 = val_f1
+                        torch.save(ner_model.state_dict(), ner_path)
+
+                    completed_steps += 1
+                    point = {
+                        "epoch": ep,
+                        "train_loss": round(avg_loss, 4),
+                        "val_acc": round(tok_acc, 4),
+                        "val_f1": round(val_f1, 4),
+                        "lr": round(curr_lr, 6),
+                        "best": is_best,
+                    }
+                    with self._train_lock:
+                        self._train_state["ner_history"].append(point)
+                        self._train_state["best_ner_f1"] = round(best_ner_f1, 4)
+                        self._train_state["current_epoch"] = completed_steps
+                        self._train_state["progress_pct"] = round((completed_steps / total_steps) * 100, 1)
+
+                    star = " ★ mejor" if is_best else ""
+                    self._log_train(
+                        f"[NER+CRF] Época {ep:02d}/{epochs:02d} | CRF Loss: {avg_loss:.4f} | Tok Acc: {tok_acc*100:.2f}% | Val F1: {val_f1*100:.2f}%{star}"
+                    )
+
+            # Recargar pipeline en memoria con los nuevos pesos
+            with self._train_lock:
+                self._train_state["stage"] = "reloading"
+                self._train_state["stage_label"] = "Recargando nuevos pesos en el analizador..."
+                self._train_state["active_node"] = "done"
+
+            self._load_pipeline()
+            self._log_train("Entrenamiento finalizado y pesos recargados en memoria.")
+
+            with self._train_lock:
+                self._train_state["running"] = False
+                self._train_state["stage"] = "done"
+                self._train_state["stage_label"] = "Entrenamiento completado"
+                self._train_state["progress_pct"] = 100.0
+                self._train_state["finished_at"] = time.strftime("%Y-%m-%d %H:%M:%S")
+
+            self._save_train_history()
+        except Exception as exc:
+            err_msg = f"{type(exc).__name__}: {exc}"
+            self._log_train(f"ERROR: {err_msg}")
+            with self._train_lock:
+                self._train_state["running"] = False
+                self._train_state["stage"] = "error"
+                self._train_state["stage_label"] = "Error durante el entrenamiento"
+                self._train_state["active_node"] = "error"
+                self._train_state["error"] = err_msg
 
     def _load_pipeline(self) -> None:
         try:
@@ -353,6 +734,10 @@ def create_handler(service: PipelineService):
                 self._send_json(service.get_status())
                 return
 
+            if self.path == "/api/train/status":
+                self._send_json(service.get_training_status())
+                return
+
             self.send_error(404, "Ruta no encontrada")
 
         def do_POST(self) -> None:
@@ -378,6 +763,23 @@ def create_handler(service: PipelineService):
             if self.path == "/api/evaluate":
                 result = service.evaluate_test_set()
                 status = 200 if result.get("ok") else 503
+                self._send_json(result, status=status)
+                return
+
+            if self.path == "/api/train/start":
+                content_len = int(self.headers.get("Content-Length", 0))
+                raw = self.rfile.read(content_len) if content_len > 0 else b"{}"
+                try:
+                    data = json.loads(raw.decode("utf-8"))
+                except Exception:
+                    data = {}
+                result = service.start_training(
+                    mode=str(data.get("mode", "both")),
+                    epochs=int(data.get("epochs", 12)),
+                    batch_size=int(data.get("batch_size", 32)),
+                    lr=float(data.get("lr", 0.001)),
+                )
+                status = 200 if result.get("ok") else 409
                 self._send_json(result, status=status)
                 return
 
