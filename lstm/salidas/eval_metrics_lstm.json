@@ -1,0 +1,107 @@
+{
+  "evaluated_at": "2026-12-06 14:33:44",
+  "test_samples": 389,
+  "total_orders": 389,
+  "seq2seq_mode": true,
+  "intent_accuracy": 0.8817,
+  "intent_error_rate": 0.1183,
+  "intent_precision_macro": 0.8171,
+  "intent_recall_macro": 0.6568,
+  "intent_specificity_macro": 0.9322,
+  "intent_f1_macro": 0.688,
+  "intent_f0_5_macro": 0.7422,
+  "intent_f2_macro": 0.6637,
+  "per_class": {
+    "pedido": {
+      "tp": 288,
+      "fp": 20,
+      "fn": 0,
+      "tn": 81,
+      "support": 288,
+      "precision": 0.9351,
+      "recall": 1.0,
+      "specificity": 0.802,
+      "f1": 0.9664,
+      "f0_5": 0.9474,
+      "f2": 0.9863
+    },
+    "consulta": {
+      "tp": 20,
+      "fp": 5,
+      "fn": 14,
+      "tn": 350,
+      "support": 34,
+      "precision": 0.8,
+      "recall": 0.5882,
+      "specificity": 0.9859,
+      "f1": 0.678,
+      "f0_5": 0.7463,
+      "f2": 0.6211
+    },
+    "reclamo": {
+      "tp": 24,
+      "fp": 21,
+      "fn": 10,
+      "tn": 334,
+      "support": 34,
+      "precision": 0.5333,
+      "recall": 0.7059,
+      "specificity": 0.9408,
+      "f1": 0.6076,
+      "f0_5": 0.5607,
+      "f2": 0.663
+    },
+    "saludo_otro": {
+      "tp": 11,
+      "fp": 0,
+      "fn": 22,
+      "tn": 356,
+      "support": 33,
+      "precision": 1.0,
+      "recall": 0.3333,
+      "specificity": 1.0,
+      "f1": 0.5,
+      "f0_5": 0.7143,
+      "f2": 0.3846
+    }
+  },
+  "confusion_labels": [
+    "pedido",
+    "consulta",
+    "reclamo",
+    "saludo_otro"
+  ],
+  "confusion_matrix": [
+    [
+      288,
+      0,
+      0,
+      0
+    ],
+    [
+      6,
+      20,
+      8,
+      0
+    ],
+    [
+      10,
+      0,
+      24,
+      0
+    ],
+    [
+      4,
+      5,
+      13,
+      11
+    ]
+  ],
+  "token_val_accuracy": 0.9733,
+  "validation_exact_match": 0.8656,
+  "test_exact_match": 0.7995,
+  "order_exact_match": 0.7995,
+  "epochs_completed": 40,
+  "training_seconds": 719.56,
+  "avg_latency_ms": 179.16
+}

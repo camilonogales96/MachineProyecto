@@ -1,0 +1,15 @@
+{
+  "max_entrada": 51,
+  "max_salida": 32,
+  "architecture_version": 2,
+  "ejemplos_entrenamiento": 1849,
+  "ejemplos_validacion": 387,
+  "ejemplos_prueba": 389,
+  "dataset": [
+    "train.json",
+    "val.json",
+    "test.json (solo evaluación)"
+  ],
+  "arquitectura": "encoder-decoder LSTM con atención y teacher forcing",
+  "padding_excluido_de_loss_y_accuracy": true
+}

@@ -1,0 +1,82 @@
+{
+  "evaluated_at": "2026-12-06 14:32:34",
+  "test_samples": 389,
+  "total_orders": 288,
+  "intent_accuracy": 0.9981,
+  "intent_error_rate": 0.0019,
+  "intent_precision_macro": 0.9932,
+  "intent_recall_macro": 0.9965,
+  "intent_specificity_macro": 0.9984,
+  "intent_f1_macro": 0.9949,
+  "intent_f0_5_macro": 0.9939,
+  "intent_f2_macro": 0.9959,
+  "per_class": {
+    "O": {
+      "tp": 5471,
+      "fp": 3,
+      "fn": 8,
+      "tn": 907,
+      "support": 5479,
+      "precision": 0.9995,
+      "recall": 0.9985,
+      "specificity": 0.9967,
+      "f1": 0.999,
+      "f0_5": 0.9993,
+      "f2": 0.9987
+    },
+    "B-PRODUCTO": {
+      "tp": 443,
+      "fp": 5,
+      "fn": 3,
+      "tn": 5938,
+      "support": 446,
+      "precision": 0.9888,
+      "recall": 0.9933,
+      "specificity": 0.9992,
+      "f1": 0.9911,
+      "f0_5": 0.9897,
+      "f2": 0.9924
+    },
+    "I-PRODUCTO": {
+      "tp": 463,
+      "fp": 4,
+      "fn": 1,
+      "tn": 5921,
+      "support": 464,
+      "precision": 0.9914,
+      "recall": 0.9978,
+      "specificity": 0.9993,
+      "f1": 0.9946,
+      "f0_5": 0.9927,
+      "f2": 0.9966
+    }
+  },
+  "confusion_labels": [
+    "O",
+    "B-PRODUCTO",
+    "I-PRODUCTO"
+  ],
+  "confusion_matrix": [
+    [
+      5471,
+      5,
+      3
+    ],
+    [
+      2,
+      443,
+      1
+    ],
+    [
+      1,
+      0,
+      463
+    ]
+  ],
+  "ner_f1_strict": 0.9888,
+  "ner_token_accuracy": 0.9981,
+  "json_exact_match": 0.9888,
+  "order_exact_match": 0.9888,
+  "text_reduction": 0.0,
+  "avg_latency_ms": 1.34
+}
