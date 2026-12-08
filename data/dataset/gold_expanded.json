@@ -2630,6 +2630,405 @@
   {
     "id": "exp_001033",
     "grupo_id": "exp_pedido_natural_variado",
+    "split": "train",
+    "texto": "Quiero una porción doble de papas fritas y una coca cola",
+    "intencion": "pedido",
+    "tokens": [
+      "quiero",
+      "una",
+      "porción",
+      "doble",
+      "de",
+      "papas",
+      "fritas",
+      "y",
+      "una",
+      "coca",
+      "cola"
+    ],
+    "bio_tags": [
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "O",
+      "B-CANTIDAD",
+      "B-PRODUCTO",
+      "I-PRODUCTO"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "papas fritas",
+          "producto_normalizado": "Papas Fritas",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        },
+        {
+          "producto": "coca cola",
+          "producto_normalizado": "Coca Cola",
+          "cantidad": 1,
+          "unidad": null,
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "1x Papas Fritas (porción), 1x Coca Cola",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "neutro",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001034",
+    "grupo_id": "exp_pedido_natural_variado",
+    "split": "train",
+    "texto": "Dame una porción grande de papas fritas y una porción doble de aros de cebolla",
+    "intencion": "pedido",
+    "tokens": [
+      "dame",
+      "una",
+      "porción",
+      "grande",
+      "de",
+      "papas",
+      "fritas",
+      "y",
+      "una",
+      "porción",
+      "doble",
+      "de",
+      "aros",
+      "de",
+      "cebolla"
+    ],
+    "bio_tags": [
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "I-PRODUCTO"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "papas fritas",
+          "producto_normalizado": "Papas Fritas",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        },
+        {
+          "producto": "aros de cebolla",
+          "producto_normalizado": "Aros de Cebolla",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "1x Papas Fritas (porción), 1x Aros de Cebolla (porción)",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "neutro",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001035",
+    "grupo_id": "exp_pedido_natural_variado",
+    "split": "train",
+    "texto": "Ponme dos porciones dobles de nuggets de pollo y dos cervezas",
+    "intencion": "pedido",
+    "tokens": [
+      "ponme",
+      "dos",
+      "porciones",
+      "dobles",
+      "de",
+      "nuggets",
+      "de",
+      "pollo",
+      "y",
+      "dos",
+      "cervezas"
+    ],
+    "bio_tags": [
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "I-PRODUCTO",
+      "O",
+      "B-CANTIDAD",
+      "B-PRODUCTO"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "nuggets de pollo",
+          "producto_normalizado": "Nuggets de Pollo",
+          "cantidad": 2,
+          "unidad": "porciones",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        },
+        {
+          "producto": "cervezas",
+          "producto_normalizado": "Cerveza",
+          "cantidad": 2,
+          "unidad": null,
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "2x Nuggets de Pollo (porciones), 2x Cerveza",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "español_españa",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001036",
+    "grupo_id": "exp_pedido_natural_variado",
+    "split": "train",
+    "texto": "Quisiera una porción doble de papas rústicas sin sal",
+    "intencion": "pedido",
+    "tokens": [
+      "quisiera",
+      "una",
+      "porción",
+      "doble",
+      "de",
+      "papas",
+      "rústicas",
+      "sin",
+      "sal"
+    ],
+    "bio_tags": [
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "B-NEGACION",
+      "B-EXCLUSION"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "papas rústicas",
+          "producto_normalizado": "Papas Rústicas",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [
+            "sal"
+          ],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "1x Papas Rústicas (porción) sin sal",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "neutro",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001037",
+    "grupo_id": "exp_pedido_natural_variado",
+    "split": "val",
+    "texto": "Una porción doble de papas fritas y una sprite",
+    "intencion": "pedido",
+    "tokens": [
+      "una",
+      "porción",
+      "doble",
+      "de",
+      "papas",
+      "fritas",
+      "y",
+      "una",
+      "sprite"
+    ],
+    "bio_tags": [
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "O",
+      "B-CANTIDAD",
+      "B-PRODUCTO"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "papas fritas",
+          "producto_normalizado": "Papas Fritas",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        },
+        {
+          "producto": "sprite",
+          "producto_normalizado": "Sprite",
+          "cantidad": 1,
+          "unidad": null,
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "1x Papas Fritas (porción), 1x Sprite",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "neutro",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001038",
+    "grupo_id": "exp_pedido_natural_variado",
+    "split": "test",
+    "texto": "Quiero una porción doble de aros de cebolla y 2 fantas",
+    "intencion": "pedido",
+    "tokens": [
+      "quiero",
+      "una",
+      "porción",
+      "doble",
+      "de",
+      "aros",
+      "de",
+      "cebolla",
+      "y",
+      "2",
+      "fantas"
+    ],
+    "bio_tags": [
+      "O",
+      "B-CANTIDAD",
+      "B-UNIDAD",
+      "O",
+      "O",
+      "B-PRODUCTO",
+      "I-PRODUCTO",
+      "I-PRODUCTO",
+      "O",
+      "B-CANTIDAD",
+      "B-PRODUCTO"
+    ],
+    "contrato_json": {
+      "intencion": "pedido",
+      "items": [
+        {
+          "producto": "aros de cebolla",
+          "producto_normalizado": "Aros de Cebolla",
+          "cantidad": 1,
+          "unidad": "porción",
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        },
+        {
+          "producto": "fantas",
+          "producto_normalizado": "Fanta",
+          "cantidad": 2,
+          "unidad": null,
+          "ingredientes": [],
+          "modificaciones": [],
+          "exclusiones": [],
+          "sustituciones": [],
+          "restricciones_globales": []
+        }
+      ],
+      "restricciones_globales": [],
+      "notas": []
+    },
+    "comanda": "1x Aros de Cebolla (porción), 2x Fanta",
+    "escenario": "pedido_natural_variado",
+    "dialecto": "neutro",
+    "tecnicas_lexicas": [
+      "pedido_natural_variado"
+    ]
+  },
+  {
+    "id": "exp_001039",
+    "grupo_id": "exp_pedido_natural_variado",
     "split": "val",
     "texto": "Hola, quiero nuggets de pollo y una coca-cola sin hielo",
     "intencion": "pedido",
@@ -2702,7 +3101,7 @@
     ]
   },
   {
-    "id": "exp_001034",
+    "id": "exp_001040",
     "grupo_id": "exp_pedido_natural_variado",
     "split": "test",
     "texto": "Buenas noches, me das 2 hamburguesas dobles sin mayonesa y 1 papas al horno",
@@ -2780,7 +3179,7 @@
     ]
   },
   {
-    "id": "exp_001035",
+    "id": "exp_001041",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Hola, necesito cancelar mi pedido por favor, surgió un imprevisto",
@@ -2829,7 +3228,7 @@
     ]
   },
   {
-    "id": "exp_001036",
+    "id": "exp_001042",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Disculpa, anula la orden que hice hace 5 minutos porque ya no voy a estar en casa",
@@ -2890,7 +3289,7 @@
     ]
   },
   {
-    "id": "exp_001037",
+    "id": "exp_001043",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Ya no quiero nada, cancelen mi pedido completo porfa",
@@ -2935,7 +3334,7 @@
     ]
   },
   {
-    "id": "exp_001038",
+    "id": "exp_001044",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Che cancelame el pedido de recién, me equivoqué de local",
@@ -2982,7 +3381,7 @@
     ]
   },
   {
-    "id": "exp_001039",
+    "id": "exp_001045",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Por favor anule mi pedido anterior, tuve una emergencia familiar",
@@ -3029,7 +3428,7 @@
     ]
   },
   {
-    "id": "exp_001040",
+    "id": "exp_001046",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Cancela las hamburguesas que pedí, está tardando demasiado y ya me voy",
@@ -3080,7 +3479,7 @@
     ]
   },
   {
-    "id": "exp_001041",
+    "id": "exp_001047",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Mejor cancelamos todo, ya pasaron 40 minutos y nadie confirma",
@@ -3127,7 +3526,7 @@
     ]
   },
   {
-    "id": "exp_001042",
+    "id": "exp_001048",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "Quiero dar de baja mi orden de hoy, me equivoqué en los productos",
@@ -3180,7 +3579,7 @@
     ]
   },
   {
-    "id": "exp_001043",
+    "id": "exp_001049",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "train",
     "texto": "No envíen nada por favor, necesito anular el pedido urgente",
@@ -3227,7 +3626,7 @@
     ]
   },
   {
-    "id": "exp_001044",
+    "id": "exp_001050",
     "grupo_id": "exp_consulta_cancelacion",
     "split": "train",
     "texto": "Oye, ¿todavía estoy a tiempo de cancelar mi pedido sin cargo?",
@@ -3280,7 +3679,7 @@
     ]
   },
   {
-    "id": "exp_001045",
+    "id": "exp_001051",
     "grupo_id": "exp_consulta_cancelacion",
     "split": "train",
     "texto": "Disculpen, ¿cómo puedo cancelar una orden que acabo de enviar?",
@@ -3331,7 +3730,7 @@
     ]
   },
   {
-    "id": "exp_001046",
+    "id": "exp_001052",
     "grupo_id": "exp_consulta_cancelacion",
     "split": "train",
     "texto": "Si cancelo ahora me devuelven el dinero de la tarjeta?",
@@ -3378,7 +3777,7 @@
     ]
   },
   {
-    "id": "exp_001047",
+    "id": "exp_001053",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "val",
     "texto": "Hola, por favor cancela mi orden anterior, ya no la voy a necesitar",
@@ -3433,7 +3832,7 @@
     ]
   },
   {
-    "id": "exp_001048",
+    "id": "exp_001054",
     "grupo_id": "exp_consulta_cancelacion",
     "split": "val",
     "texto": "Buenas, ¿se puede anular un pedido si todavía no salió de cocina?",
@@ -3488,7 +3887,7 @@
     ]
   },
   {
-    "id": "exp_001049",
+    "id": "exp_001055",
     "grupo_id": "exp_cancelacion_pedido",
     "split": "test",
     "texto": "Disculpa las molestias pero cancela todo mi pedido, me surgió algo urgente",
@@ -3539,7 +3938,7 @@
     ]
   },
   {
-    "id": "exp_001050",
+    "id": "exp_001056",
     "grupo_id": "exp_consulta_cancelacion",
     "split": "test",
     "texto": "Hola, ¿hasta cuántos minutos después puedo cancelar mi pedido?",
@@ -3588,7 +3987,7 @@
     ]
   },
   {
-    "id": "exp_001051",
+    "id": "exp_001057",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Hola, no sé qué pedir hoy, ¿cuál hamburguesa me recomiendan?",
@@ -3641,7 +4040,7 @@
     ]
   },
   {
-    "id": "exp_001052",
+    "id": "exp_001058",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Estoy dudando entre la hamburguesa doble y la especial, ¿cuál llena más?",
@@ -3696,7 +4095,7 @@
     ]
   },
   {
-    "id": "exp_001053",
+    "id": "exp_001059",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "No me decido por las papas, ¿las rústicas son picantes?",
@@ -3747,7 +4146,7 @@
     ]
   },
   {
-    "id": "exp_001054",
+    "id": "exp_001060",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Che qué me sugerís si no me gusta el pepinillo ni la mostaza?",
@@ -3800,7 +4199,7 @@
     ]
   },
   {
-    "id": "exp_001055",
+    "id": "exp_001061",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Mmm todavía estoy viendo el menú, ¿qué trae la hamburguesa especial exactamente?",
@@ -3855,7 +4254,7 @@
     ]
   },
   {
-    "id": "exp_001056",
+    "id": "exp_001062",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "No sé si pedir nuggets o aros de cebolla, ¿cuántas unidades trae cada porción?",
@@ -3914,7 +4313,7 @@
     ]
   },
   {
-    "id": "exp_001057",
+    "id": "exp_001063",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Estoy indeciso con la bebida, ¿tienen algo sin azúcar aparte de agua?",
@@ -3969,7 +4368,7 @@
     ]
   },
   {
-    "id": "exp_001058",
+    "id": "exp_001064",
     "grupo_id": "exp_indecision_consulta",
     "split": "train",
     "texto": "Espera, antes de pedir, ¿puedo cambiar ingredientes sin costo extra?",
@@ -4022,7 +4421,7 @@
     ]
   },
   {
-    "id": "exp_001059",
+    "id": "exp_001065",
     "grupo_id": "exp_indecision_consulta",
     "split": "val",
     "texto": "No sé cuál elegir entre cheeseburger o clásica, ¿la clásica trae queso?",
@@ -4077,7 +4476,7 @@
     ]
   },
   {
-    "id": "exp_001060",
+    "id": "exp_001066",
     "grupo_id": "exp_indecision_consulta",
     "split": "test",
     "texto": "Estoy dudando mucho, ¿qué combo o plato es el más vendido?",
@@ -4130,7 +4529,7 @@
     ]
   },
   {
-    "id": "exp_001061",
+    "id": "exp_001067",
     "grupo_id": "exp_consulta_delivery",
     "split": "train",
     "texto": "¿Hacen entregas hasta la zona norte o solo centro?",
@@ -4177,7 +4576,7 @@
     ]
   },
   {
-    "id": "exp_001062",
+    "id": "exp_001068",
     "grupo_id": "exp_consulta_pago",
     "split": "train",
     "texto": "Buenas, ¿el pago contra entrega puede ser con QR o solo efectivo?",
@@ -4232,7 +4631,7 @@
     ]
   },
   {
-    "id": "exp_001063",
+    "id": "exp_001069",
     "grupo_id": "exp_consulta_precio",
     "split": "train",
     "texto": "¿Cuánto cuesta la hamburguesa doble con papas fritas?",
@@ -4277,7 +4676,7 @@
     ]
   },
   {
-    "id": "exp_001064",
+    "id": "exp_001070",
     "grupo_id": "exp_consulta_horario",
     "split": "train",
     "texto": "Hola, ¿abren los domingos por la noche?",
@@ -4322,7 +4721,7 @@
     ]
   },
   {
-    "id": "exp_001065",
+    "id": "exp_001071",
     "grupo_id": "exp_consulta_alergenos",
     "split": "train",
     "texto": "¿Tienen pan sin gluten para personas celíacas?",
@@ -4365,7 +4764,7 @@
     ]
   },
   {
-    "id": "exp_001066",
+    "id": "exp_001072",
     "grupo_id": "exp_consulta_estado",
     "split": "train",
     "texto": "Disculpe, ¿mi pedido ya salió con el repartidor?",
@@ -4412,7 +4811,7 @@
     ]
   },
   {
-    "id": "exp_001067",
+    "id": "exp_001073",
     "grupo_id": "exp_consulta_retiro",
     "split": "train",
     "texto": "¿Puedo pasar a recoger mi orden directo en el local?",
@@ -4461,7 +4860,7 @@
     ]
   },
   {
-    "id": "exp_001068",
+    "id": "exp_001074",
     "grupo_id": "exp_consulta_pago",
     "split": "val",
     "texto": "¿Aceptan transferencia bancaria al momento de entregar?",
@@ -4504,7 +4903,7 @@
     ]
   },
   {
-    "id": "exp_001069",
+    "id": "exp_001075",
     "grupo_id": "exp_consulta_tiempo",
     "split": "test",
     "texto": "Hola, ¿en cuánto tiempo más o menos llega el delivery?",
@@ -4555,7 +4954,7 @@
     ]
   },
   {
-    "id": "exp_001070",
+    "id": "exp_001076",
     "grupo_id": "exp_reclamo_equivocado",
     "split": "train",
     "texto": "Me mandaron fanta en vez de coca cola y las papas llegaron heladas",
@@ -4606,7 +5005,7 @@
     ]
   },
   {
-    "id": "exp_001071",
+    "id": "exp_001077",
     "grupo_id": "exp_reclamo_alergia",
     "split": "train",
     "texto": "Pedí expresamente sin tomate porque soy alérgico y igual le pusieron",
@@ -4653,7 +5052,7 @@
     ]
   },
   {
-    "id": "exp_001072",
+    "id": "exp_001078",
     "grupo_id": "exp_reclamo_demora",
     "split": "train",
     "texto": "El repartidor se perdió y nunca me llamó, llevo hora y media esperando",
@@ -4706,7 +5105,7 @@
     ]
   },
   {
-    "id": "exp_001073",
+    "id": "exp_001079",
     "grupo_id": "exp_reclamo_faltante",
     "split": "train",
     "texto": "Me faltaron los aros de cebolla en la bolsa y sí me los cobraron",
@@ -4759,7 +5158,7 @@
     ]
   },
   {
-    "id": "exp_001074",
+    "id": "exp_001080",
     "grupo_id": "exp_reclamo_calidad",
     "split": "train",
     "texto": "La carne de la hamburguesa llegó cruda por dentro, qué mal servicio",
@@ -4810,7 +5209,7 @@
     ]
   },
   {
-    "id": "exp_001075",
+    "id": "exp_001081",
     "grupo_id": "exp_reclamo_empaque",
     "split": "train",
     "texto": "Se derramó toda la bebida encima de la caja de las hamburguesas",
@@ -4859,7 +5258,7 @@
     ]
   },
   {
-    "id": "exp_001076",
+    "id": "exp_001082",
     "grupo_id": "exp_reclamo_cobro",
     "split": "train",
     "texto": "No me llegó el vuelto correcto y tampoco trajeron servilletas",
@@ -4904,7 +5303,7 @@
     ]
   },
   {
-    "id": "exp_001077",
+    "id": "exp_001083",
     "grupo_id": "exp_reclamo_faltante",
     "split": "val",
     "texto": "La bolsa vino abierta y falta una hamburguesa simple de las tres que pagué",
@@ -4957,7 +5356,7 @@
     ]
   },
   {
-    "id": "exp_001078",
+    "id": "exp_001084",
     "grupo_id": "exp_reclamo_demora",
     "split": "test",
     "texto": "Hace más de una hora que confirmaron mi pedido y sigue sin llegar nada",
@@ -5010,7 +5409,7 @@
     ]
   },
   {
-    "id": "exp_001079",
+    "id": "exp_001085",
     "grupo_id": "exp_pausa_menu",
     "split": "train",
     "texto": "Hola buenas tardes, dame un minuto que estoy viendo la carta",
@@ -5059,7 +5458,7 @@
     ]
   },
   {
-    "id": "exp_001080",
+    "id": "exp_001086",
     "grupo_id": "exp_pausa_menu",
     "split": "train",
     "texto": "Buenas, enseguida te paso lo que vamos a pedir",
@@ -5104,7 +5503,7 @@
     ]
   },
   {
-    "id": "exp_001081",
+    "id": "exp_001087",
     "grupo_id": "exp_agradecimiento",
     "split": "train",
     "texto": "Muchas gracias por la atención, estuvo todo riquísimo",
@@ -5147,7 +5546,7 @@
     ]
   },
   {
-    "id": "exp_001082",
+    "id": "exp_001088",
     "grupo_id": "exp_confirmacion_entrega",
     "split": "train",
     "texto": "Listo, ya recibí el pedido, todo perfecto gracias!",
@@ -5194,7 +5593,7 @@
     ]
   },
   {
-    "id": "exp_001083",
+    "id": "exp_001089",
     "grupo_id": "exp_saludo_simple",
     "split": "train",
     "texto": "Hola! Solo pasaba a saludar, más tarde hago mi pedido",
@@ -5243,7 +5642,7 @@
     ]
   },
   {
-    "id": "exp_001084",
+    "id": "exp_001090",
     "grupo_id": "exp_cierre_conversacion",
     "split": "train",
     "texto": "Ok perfecto, quedo atento entonces, gracias",
@@ -5284,7 +5683,7 @@
     ]
   },
   {
-    "id": "exp_001085",
+    "id": "exp_001091",
     "grupo_id": "exp_pausa_menu",
     "split": "train",
     "texto": "Un segundo porfa que le estoy preguntando a mi familia qué quieren",
@@ -5333,7 +5732,7 @@
     ]
   },
   {
-    "id": "exp_001086",
+    "id": "exp_001092",
     "grupo_id": "exp_pausa_menu",
     "split": "val",
     "texto": "Dale, en cinco minutos te confirmo qué vamos a cenar",
@@ -5380,7 +5779,7 @@
     ]
   },
   {
-    "id": "exp_001087",
+    "id": "exp_001093",
     "grupo_id": "exp_agradecimiento",
     "split": "test",
     "texto": "Todo excelente como siempre, muchas gracias y buenas noches",

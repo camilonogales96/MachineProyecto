@@ -27,11 +27,11 @@ CORTESIAS_INICIO_DIALECTOS = {
 }
 
 VERBOS_PEDIDO_DIALECTOS = {
-    "neutro": ["quisiera pedir", "me gustaría pedir", "quiero pedir", "voy a querer", "para ordenar", "deseo pedir"],
-    "rioplatense": ["poneme", "me traés", "me mandás", "voy a querer", "anotame", "quisiera pedir"],
-    "mexicano": ["me das", "me preparas", "voy a querer", "me pones", "quisiera", "para pedir"],
-    "andino": ["deme por favor", "me sirve", "anóteme", "quisiera pedirme", "me da"],
-    "español_españa": ["ponme", "me pones", "nos pones", "marcha", "quisiera pedir"]
+    "neutro": ["quiero", "quisiera", "dame", "quisiera pedir", "me gustaría pedir", "quiero pedir", "voy a querer", "para ordenar", "deseo pedir"],
+    "rioplatense": ["quiero", "dame", "poneme", "me traés", "me mandás", "voy a querer", "anotame", "quisiera pedir"],
+    "mexicano": ["quiero", "dame", "me das", "me preparas", "voy a querer", "me pones", "quisiera", "para pedir"],
+    "andino": ["quiero", "deme por favor", "me sirve", "anóteme", "quisiera pedirme", "me da"],
+    "español_españa": ["quiero", "ponme", "me pones", "nos pones", "marcha", "quisiera pedir"]
 }
 
 CORTESIAS_FIN_DIALECTOS = {

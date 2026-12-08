@@ -4,28 +4,28 @@
       {
         "id": "hamb_simple",
         "nombre": "Hamburguesa Simple",
-        "sinonimos": ["hamburguesa", "hamburguesa simple", "burger", "hamburguesa clásica", "clasica", "simple"],
+        "sinonimos": ["hamburguesa", "hamburguesas", "hamburguesa simple", "hamburguesas simples", "burger", "burgers", "hamburguesa clásica", "hamburguesas clásicas", "clasica", "simple"],
         "ingredientes_base": ["carne", "lechuga", "tomate", "cebolla", "mayonesa", "ketchup"],
         "precio": 5.0
       },
       {
         "id": "hamb_doble",
         "nombre": "Hamburguesa Doble",
-        "sinonimos": ["hamburguesa doble", "doble burger", "burger doble", "hamburguesa con doble carne", "doble carne"],
+        "sinonimos": ["hamburguesa doble", "hamburguesas dobles", "doble burger", "burger doble", "burgers dobles", "hamburguesa con doble carne", "hamburguesas con doble carne", "doble carne"],
         "ingredientes_base": ["doble carne", "lechuga", "tomate", "cebolla", "queso", "mayonesa", "ketchup"],
         "precio": 7.5
       },
       {
         "id": "hamb_queso",
         "nombre": "Cheeseburger",
-        "sinonimos": ["cheeseburger", "hamburguesa con queso", "hamburguesa de queso", "burger con queso"],
+        "sinonimos": ["cheeseburger", "cheeseburgers", "hamburguesa con queso", "hamburguesas con queso", "hamburguesa de queso", "hamburguesas de queso", "burger con queso", "burgers con queso"],
         "ingredientes_base": ["carne", "queso cheddar", "pepinillos", "ketchup", "mostaza"],
         "precio": 6.0
       },
       {
         "id": "hamb_especial",
         "nombre": "Hamburguesa Especial",
-        "sinonimos": ["hamburguesa especial", "burger especial", "la especial", "hamburguesa completa"],
+        "sinonimos": ["hamburguesa especial", "hamburguesas especiales", "burger especial", "burgers especiales", "la especial", "hamburguesa completa", "hamburguesas completas"],
         "ingredientes_base": ["carne", "queso", "tocino", "huevo frito", "lechuga", "tomate", "cebolla caramelizada", "salsa de la casa"],
         "precio": 8.5
       }
@@ -34,7 +34,7 @@
       {
         "id": "papas_fritas",
         "nombre": "Papas Fritas",
-        "sinonimos": ["papas", "papas fritas", "patatas", "patatas fritas", "papas regulares", "porción de papas"],
+        "sinonimos": ["papas", "papitas", "papas fritas", "patatas", "patatas fritas", "papas regulares", "porción de papas"],
         "ingredientes_base": ["papas", "sal"],
         "precio": 2.5
       },
@@ -64,35 +64,35 @@
       {
         "id": "coca_cola",
         "nombre": "Coca Cola",
-        "sinonimos": ["coca cola", "coca", "coca-cola", "coca zero", "coca light"],
+        "sinonimos": ["coca cola", "coca colas", "coca", "cocas", "coca-cola", "coca zero", "coca light"],
         "ingredientes_base": ["refresco"],
         "precio": 2.0
       },
       {
         "id": "fanta",
         "nombre": "Fanta",
-        "sinonimos": ["fanta", "fanta naranja", "refresco de naranja"],
+        "sinonimos": ["fanta", "fantas", "fanta naranja", "refresco de naranja"],
         "ingredientes_base": ["refresco"],
         "precio": 2.0
       },
       {
         "id": "sprite",
         "nombre": "Sprite",
-        "sinonimos": ["sprite", "refresco lima limon"],
+        "sinonimos": ["sprite", "sprites", "refresco lima limon"],
         "ingredientes_base": ["refresco"],
         "precio": 2.0
       },
       {
         "id": "agua_mineral",
         "nombre": "Agua Mineral",
-        "sinonimos": ["agua", "agua mineral", "agua sin gas", "agua con gas", "botella de agua"],
+        "sinonimos": ["agua", "aguas", "agua mineral", "aguas minerales", "agua sin gas", "agua con gas", "botella de agua"],
         "ingredientes_base": ["agua"],
         "precio": 1.5
       },
       {
         "id": "cerveza",
         "nombre": "Cerveza",
-        "sinonimos": ["cerveza", "birra", "chela", "lata de cerveza"],
+        "sinonimos": ["cerveza", "cervezas", "birra", "birras", "chela", "chelas", "lata de cerveza"],
         "ingredientes_base": ["cerveza"],
         "precio": 3.0
       }

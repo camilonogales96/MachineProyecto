@@ -1,5 +1,6 @@
 """Reconocedor Text-CNN de menciones de productos en secuencias de tokens."""
 
+import re
 from typing import Dict, Sequence, Tuple
 
 import torch
@@ -26,14 +27,55 @@ ALIAS_PRODUCTO = {
 }
 
 
+# Palabras genéricas (unidades, tamaños o modificadores) que por sí solas
+# nunca deben normalizarse a un producto del menú.
+MODIFICADORES_NO_PRODUCTO = {
+    "doble",
+    "dobles",
+    "simple",
+    "simples",
+    "triple",
+    "porción",
+    "porcion",
+    "porciones",
+    "grande",
+    "grandes",
+    "mediana",
+    "mediano",
+    "chica",
+    "chico",
+    "pequeña",
+    "pequeño",
+    "botella",
+    "botellas",
+    "lata",
+    "latas",
+    "vaso",
+    "vasos",
+    "unidad",
+    "unidades",
+    "orden",
+    "órdenes",
+    "ordenes",
+    "extra",
+    "de",
+    "con",
+    "sin",
+}
+
+
 def normalizar_mencion_producto(mencion: str, parser) -> str:
     """Convierte una mención detectada a su nombre canónico del menú.
 
-    Primero aplica alias locales para variantes coloquiales que no están
-    incluidas en la ontología base; después usa el normalizador existente.
+    Evita falsos positivos por coincidencia parcial inversa (por ejemplo,
+    que 'doble' o 'porción' coincidan dentro de 'hamburguesa doble' o
+    'porción de papas').
     """
     mencion_limpia = " ".join(mencion.lower().strip().split())
     mencion_limpia = mencion_limpia.replace(" - ", "-")
+    if not mencion_limpia or mencion_limpia in MODIFICADORES_NO_PRODUCTO:
+        return ""
+
     if mencion_limpia in ALIAS_PRODUCTO:
         return ALIAS_PRODUCTO[mencion_limpia]
 
@@ -41,12 +83,14 @@ def normalizar_mencion_producto(mencion: str, parser) -> str:
     if mencion_limpia in sinonimos:
         return sinonimos[mencion_limpia]
 
-    # Prioriza el alias más específico para no confundir, por ejemplo,
-    # "hamburguesa doble" con el alias más general "hamburguesa".
+    # Prioriza el sinónimo completo más específico (por límites de palabra)
+    # sin usar búsqueda inversa (mencion in sinonimo), que causa falsos positivos.
     for sinonimo in sorted(sinonimos, key=len, reverse=True):
-        if sinonimo in mencion_limpia:
+        if sinonimo in MODIFICADORES_NO_PRODUCTO:
+            continue
+        if re.search(rf"(?<!\w){re.escape(sinonimo)}(?!\w)", mencion_limpia):
             return sinonimos[sinonimo]
-    return parser.normalize_product_name(mencion_limpia)
+    return ""
 
 
 class ReconocedorProductosCNN(nn.Module):
