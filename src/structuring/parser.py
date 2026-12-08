@@ -5,6 +5,7 @@ Soporta sustituciones de ingredientes.
 """
 
 import json
+import re
 from typing import List, Dict, Any, Optional
 
 
@@ -23,14 +24,15 @@ class OrderParser:
                 self.synonym_to_canonical[canonical.lower().strip()] = canonical
 
     def normalize_product_name(self, raw_name: str) -> str:
-        raw_clean = raw_name.lower().strip()
+        raw_clean = " ".join(raw_name.lower().strip().split())
         if raw_clean in self.synonym_to_canonical:
             return self.synonym_to_canonical[raw_clean]
-        
-        for syn, canonical in self.synonym_to_canonical.items():
-            if syn in raw_clean or raw_clean in syn:
-                return canonical
-                
+
+        # Prioriza el sinónimo más específico (más largo) con límites de palabra
+        for syn in sorted(self.synonym_to_canonical, key=len, reverse=True):
+            if re.search(rf"(?<!\w){re.escape(syn)}(?!\w)", raw_clean):
+                return self.synonym_to_canonical[syn]
+
         return raw_name.title()
 
     def build_contract_json(self, intent: str, raw_items: List[Dict[str, Any]]) -> Dict[str, Any]:
