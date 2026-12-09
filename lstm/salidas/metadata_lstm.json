@@ -1,10 +1,10 @@
 {
-  "max_entrada": 51,
-  "max_salida": 32,
+  "max_entrada": 45,
+  "max_salida": 30,
   "architecture_version": 2,
-  "ejemplos_entrenamiento": 1849,
-  "ejemplos_validacion": 387,
-  "ejemplos_prueba": 389,
+  "ejemplos_entrenamiento": 1853,
+  "ejemplos_validacion": 388,
+  "ejemplos_prueba": 390,
   "dataset": [
     "train.json",
     "val.json",
