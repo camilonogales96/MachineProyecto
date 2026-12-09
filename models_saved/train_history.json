@@ -1,4 +1,5 @@
 {
+  "model": "bigru",
   "running": false,
   "mode": "both",
   "stage": "done",
@@ -10,235 +11,208 @@
   "epochs_config": 12,
   "batch_size_config": 32,
   "lr_config": 0.001,
-  "intent_history": [
+  "primary_history": [
     {
       "epoch": 1,
-      "train_loss": 0.5641,
-      "val_acc": 0.8915,
-      "val_f1": 0.6977,
-      "lr": 0.001,
+      "train_loss": 0.5698,
+      "val_acc": 0.9304,
+      "val_f1": 0.8182,
       "best": true
     },
     {
       "epoch": 2,
-      "train_loss": 0.0583,
-      "val_acc": 0.9199,
-      "val_f1": 0.8104,
-      "lr": 0.001,
-      "best": true
+      "train_loss": 0.089,
+      "val_acc": 0.9124,
+      "val_f1": 0.7864,
+      "best": false
     },
     {
       "epoch": 3,
-      "train_loss": 0.0266,
-      "val_acc": 0.9302,
-      "val_f1": 0.8567,
-      "lr": 0.001,
+      "train_loss": 0.0229,
+      "val_acc": 0.9485,
+      "val_f1": 0.9007,
       "best": true
     },
     {
       "epoch": 4,
-      "train_loss": 0.0194,
-      "val_acc": 0.9457,
-      "val_f1": 0.8915,
-      "lr": 0.001,
+      "train_loss": 0.008,
+      "val_acc": 0.9588,
+      "val_f1": 0.9234,
       "best": true
     },
     {
       "epoch": 5,
-      "train_loss": 0.0115,
-      "val_acc": 0.9354,
-      "val_f1": 0.8706,
-      "lr": 0.001,
+      "train_loss": 0.0151,
+      "val_acc": 0.9149,
+      "val_f1": 0.7843,
       "best": false
     },
     {
       "epoch": 6,
-      "train_loss": 0.0092,
-      "val_acc": 0.9716,
-      "val_f1": 0.9242,
-      "lr": 0.001,
-      "best": true
+      "train_loss": 0.0203,
+      "val_acc": 0.951,
+      "val_f1": 0.9023,
+      "best": false
     },
     {
       "epoch": 7,
-      "train_loss": 0.0099,
-      "val_acc": 0.9561,
-      "val_f1": 0.9138,
-      "lr": 0.001,
+      "train_loss": 0.0041,
+      "val_acc": 0.951,
+      "val_f1": 0.9039,
       "best": false
     },
     {
       "epoch": 8,
-      "train_loss": 0.0051,
-      "val_acc": 0.9664,
-      "val_f1": 0.9211,
-      "lr": 0.001,
+      "train_loss": 0.0015,
+      "val_acc": 0.9433,
+      "val_f1": 0.8838,
       "best": false
     },
     {
       "epoch": 9,
-      "train_loss": 0.0099,
-      "val_acc": 0.9509,
-      "val_f1": 0.9033,
-      "lr": 0.0005,
-      "best": false
-    },
-    {
-      "epoch": 10,
-      "train_loss": 0.004,
-      "val_acc": 0.9871,
-      "val_f1": 0.9773,
-      "lr": 0.0005,
+      "train_loss": 0.0037,
+      "val_acc": 0.9613,
+      "val_f1": 0.924,
       "best": true
     },
     {
+      "epoch": 10,
+      "train_loss": 0.0042,
+      "val_acc": 0.9459,
+      "val_f1": 0.8892,
+      "best": false
+    },
+    {
       "epoch": 11,
-      "train_loss": 0.0017,
-      "val_acc": 0.9716,
-      "val_f1": 0.9489,
-      "lr": 0.0005,
+      "train_loss": 0.0023,
+      "val_acc": 0.9459,
+      "val_f1": 0.8859,
       "best": false
     },
     {
       "epoch": 12,
-      "train_loss": 0.0006,
-      "val_acc": 0.9742,
-      "val_f1": 0.954,
-      "lr": 0.0005,
+      "train_loss": 0.0009,
+      "val_acc": 0.9459,
+      "val_f1": 0.8884,
       "best": false
     }
   ],
-  "ner_history": [
+  "secondary_history": [
     {
       "epoch": 1,
-      "train_loss": 16.8454,
-      "val_acc": 0.9434,
-      "val_f1": 0.8112,
-      "lr": 0.003,
+      "train_loss": 13.8954,
+      "val_acc": 0.9693,
+      "val_f1": 0.9037,
       "best": true
     },
     {
       "epoch": 2,
-      "train_loss": 1.8687,
-      "val_acc": 0.974,
-      "val_f1": 0.9534,
-      "lr": 0.003,
+      "train_loss": 1.3883,
+      "val_acc": 0.9814,
+      "val_f1": 0.9643,
       "best": true
     },
     {
       "epoch": 3,
-      "train_loss": 0.8503,
-      "val_acc": 0.9786,
-      "val_f1": 0.9664,
-      "lr": 0.003,
+      "train_loss": 0.6896,
+      "val_acc": 0.9859,
+      "val_f1": 0.972,
       "best": true
     },
     {
       "epoch": 4,
-      "train_loss": 0.5864,
-      "val_acc": 0.98,
-      "val_f1": 0.9634,
-      "lr": 0.003,
-      "best": false
+      "train_loss": 0.5404,
+      "val_acc": 0.9949,
+      "val_f1": 0.9873,
+      "best": true
     },
     {
       "epoch": 5,
-      "train_loss": 0.4675,
+      "train_loss": 0.4702,
       "val_acc": 0.9844,
-      "val_f1": 0.9708,
-      "lr": 0.003,
-      "best": true
+      "val_f1": 0.9705,
+      "best": false
     },
     {
       "epoch": 6,
-      "train_loss": 0.4166,
-      "val_acc": 0.9866,
-      "val_f1": 0.9733,
-      "lr": 0.003,
-      "best": true
+      "train_loss": 0.4081,
+      "val_acc": 0.9884,
+      "val_f1": 0.9798,
+      "best": false
     },
     {
       "epoch": 7,
-      "train_loss": 0.4172,
-      "val_acc": 0.9757,
-      "val_f1": 0.9592,
-      "lr": 0.003,
+      "train_loss": 0.3061,
+      "val_acc": 0.9874,
+      "val_f1": 0.9786,
       "best": false
     },
     {
       "epoch": 8,
-      "train_loss": 0.3476,
-      "val_acc": 0.979,
-      "val_f1": 0.9667,
-      "lr": 0.003,
+      "train_loss": 0.2387,
+      "val_acc": 0.9879,
+      "val_f1": 0.9786,
       "best": false
     },
     {
       "epoch": 9,
-      "train_loss": 0.305,
-      "val_acc": 0.9797,
-      "val_f1": 0.967,
-      "lr": 0.0015,
+      "train_loss": 0.2284,
+      "val_acc": 0.9882,
+      "val_f1": 0.9795,
       "best": false
     },
     {
       "epoch": 10,
-      "train_loss": 0.2228,
-      "val_acc": 0.9831,
-      "val_f1": 0.9741,
-      "lr": 0.0015,
-      "best": true
+      "train_loss": 0.1768,
+      "val_acc": 0.9896,
+      "val_f1": 0.9815,
+      "best": false
     },
     {
       "epoch": 11,
-      "train_loss": 0.1925,
-      "val_acc": 0.9844,
-      "val_f1": 0.9757,
-      "lr": 0.0015,
-      "best": true
+      "train_loss": 0.1513,
+      "val_acc": 0.9874,
+      "val_f1": 0.9775,
+      "best": false
     },
     {
       "epoch": 12,
-      "train_loss": 0.1668,
-      "val_acc": 0.9849,
-      "val_f1": 0.9765,
-      "lr": 0.0015,
-      "best": true
+      "train_loss": 0.1434,
+      "val_acc": 0.9884,
+      "val_f1": 0.9783,
+      "best": false
     }
   ],
-  "best_intent_f1": 0.9773,
-  "best_ner_f1": 0.9765,
+  "best_primary": 0.924,
+  "best_secondary": 0.9873,
   "logs": [
-    "[21:06:34] Iniciando entrenamiento (both) en CPU | épocas=12, batch=32, lr=0.001",
-    "[21:06:34] Datasets cargados: 1849 train, 387 val.",
-    "[21:06:34] Vocabulario actualizado: 568 tokens.",
-    "[21:06:52] [Intención] Época 01/12 | Loss: 0.5641 | Val Acc: 89.15% | Val F1: 69.77% ★ mejor",
-    "[21:07:05] [Intención] Época 02/12 | Loss: 0.0583 | Val Acc: 91.99% | Val F1: 81.04% ★ mejor",
-    "[21:07:18] [Intención] Época 03/12 | Loss: 0.0266 | Val Acc: 93.02% | Val F1: 85.67% ★ mejor",
-    "[21:07:31] [Intención] Época 04/12 | Loss: 0.0194 | Val Acc: 94.57% | Val F1: 89.15% ★ mejor",
-    "[21:07:44] [Intención] Época 05/12 | Loss: 0.0115 | Val Acc: 93.54% | Val F1: 87.06%",
-    "[21:07:59] [Intención] Época 06/12 | Loss: 0.0092 | Val Acc: 97.16% | Val F1: 92.42% ★ mejor",
-    "[21:08:13] [Intención] Época 07/12 | Loss: 0.0099 | Val Acc: 95.61% | Val F1: 91.38%",
-    "[21:08:27] [Intención] Época 08/12 | Loss: 0.0051 | Val Acc: 96.64% | Val F1: 92.11%",
-    "[21:08:40] [Intención] Época 09/12 | Loss: 0.0099 | Val Acc: 95.09% | Val F1: 90.33%",
-    "[21:08:54] [Intención] Época 10/12 | Loss: 0.0040 | Val Acc: 98.71% | Val F1: 97.73% ★ mejor",
-    "[21:09:07] [Intención] Época 11/12 | Loss: 0.0017 | Val Acc: 97.16% | Val F1: 94.89%",
-    "[21:09:21] [Intención] Época 12/12 | Loss: 0.0006 | Val Acc: 97.42% | Val F1: 95.40%",
-    "[21:09:41] [NER+CRF] Época 01/12 | CRF Loss: 16.8454 | Tok Acc: 94.34% | Val F1: 81.12% ★ mejor",
-    "[21:10:00] [NER+CRF] Época 02/12 | CRF Loss: 1.8687 | Tok Acc: 97.40% | Val F1: 95.34% ★ mejor",
-    "[21:10:18] [NER+CRF] Época 03/12 | CRF Loss: 0.8503 | Tok Acc: 97.86% | Val F1: 96.64% ★ mejor",
-    "[21:10:37] [NER+CRF] Época 04/12 | CRF Loss: 0.5864 | Tok Acc: 98.00% | Val F1: 96.34%",
-    "[21:10:57] [NER+CRF] Época 05/12 | CRF Loss: 0.4675 | Tok Acc: 98.44% | Val F1: 97.08% ★ mejor",
-    "[21:11:16] [NER+CRF] Época 06/12 | CRF Loss: 0.4166 | Tok Acc: 98.66% | Val F1: 97.33% ★ mejor",
-    "[21:11:35] [NER+CRF] Época 07/12 | CRF Loss: 0.4172 | Tok Acc: 97.57% | Val F1: 95.92%",
-    "[21:11:54] [NER+CRF] Época 08/12 | CRF Loss: 0.3476 | Tok Acc: 97.90% | Val F1: 96.67%",
-    "[21:12:14] [NER+CRF] Época 09/12 | CRF Loss: 0.3050 | Tok Acc: 97.97% | Val F1: 96.70%",
-    "[21:12:33] [NER+CRF] Época 10/12 | CRF Loss: 0.2228 | Tok Acc: 98.31% | Val F1: 97.41% ★ mejor",
-    "[21:12:53] [NER+CRF] Época 11/12 | CRF Loss: 0.1925 | Tok Acc: 98.44% | Val F1: 97.57% ★ mejor",
-    "[21:13:12] [NER+CRF] Época 12/12 | CRF Loss: 0.1668 | Tok Acc: 98.49% | Val F1: 97.65% ★ mejor",
-    "[21:13:12] Entrenamiento finalizado y pesos recargados en memoria."
+    "[22:04:19] Iniciando Bi-GRU (both) en CPU | épocas=12, batch=32, lr=0.001",
+    "[22:04:41] [Intención] Época 01/12 | Loss: 0.5698 | Val Acc: 93.04% | Val F1: 81.82% ★",
+    "[22:04:54] [Intención] Época 02/12 | Loss: 0.0890 | Val Acc: 91.24% | Val F1: 78.64%",
+    "[22:05:08] [Intención] Época 03/12 | Loss: 0.0229 | Val Acc: 94.85% | Val F1: 90.07% ★",
+    "[22:05:22] [Intención] Época 04/12 | Loss: 0.0080 | Val Acc: 95.88% | Val F1: 92.34% ★",
+    "[22:05:36] [Intención] Época 05/12 | Loss: 0.0151 | Val Acc: 91.49% | Val F1: 78.43%",
+    "[22:05:49] [Intención] Época 06/12 | Loss: 0.0203 | Val Acc: 95.10% | Val F1: 90.23%",
+    "[22:06:03] [Intención] Época 07/12 | Loss: 0.0041 | Val Acc: 95.10% | Val F1: 90.39%",
+    "[22:06:16] [Intención] Época 08/12 | Loss: 0.0015 | Val Acc: 94.33% | Val F1: 88.38%",
+    "[22:06:30] [Intención] Época 09/12 | Loss: 0.0037 | Val Acc: 96.13% | Val F1: 92.40% ★",
+    "[22:06:43] [Intención] Época 10/12 | Loss: 0.0042 | Val Acc: 94.59% | Val F1: 88.92%",
+    "[22:06:57] [Intención] Época 11/12 | Loss: 0.0023 | Val Acc: 94.59% | Val F1: 88.59%",
+    "[22:07:10] [Intención] Época 12/12 | Loss: 0.0009 | Val Acc: 94.59% | Val F1: 88.84%",
+    "[22:07:30] [NER+CRF] Época 01/12 | Loss: 13.8954 | Tok Acc: 96.93% | Val F1: 90.37% ★",
+    "[22:07:49] [NER+CRF] Época 02/12 | Loss: 1.3883 | Tok Acc: 98.14% | Val F1: 96.43% ★",
+    "[22:08:08] [NER+CRF] Época 03/12 | Loss: 0.6896 | Tok Acc: 98.59% | Val F1: 97.20% ★",
+    "[22:08:27] [NER+CRF] Época 04/12 | Loss: 0.5404 | Tok Acc: 99.49% | Val F1: 98.73% ★",
+    "[22:08:47] [NER+CRF] Época 05/12 | Loss: 0.4702 | Tok Acc: 98.44% | Val F1: 97.05%",
+    "[22:09:07] [NER+CRF] Época 06/12 | Loss: 0.4081 | Tok Acc: 98.84% | Val F1: 97.98%",
+    "[22:09:26] [NER+CRF] Época 07/12 | Loss: 0.3061 | Tok Acc: 98.74% | Val F1: 97.86%",
+    "[22:09:46] [NER+CRF] Época 08/12 | Loss: 0.2387 | Tok Acc: 98.79% | Val F1: 97.86%",
+    "[22:10:06] [NER+CRF] Época 09/12 | Loss: 0.2284 | Tok Acc: 98.82% | Val F1: 97.95%",
+    "[22:10:25] [NER+CRF] Época 10/12 | Loss: 0.1768 | Tok Acc: 98.96% | Val F1: 98.15%",
+    "[22:10:44] [NER+CRF] Época 11/12 | Loss: 0.1513 | Tok Acc: 98.74% | Val F1: 97.75%",
+    "[22:11:03] [NER+CRF] Época 12/12 | Loss: 0.1434 | Tok Acc: 98.84% | Val F1: 97.83%"
   ],
   "error": null,
-  "started_at": "2026-11-28 21:06:30",
-  "finished_at": "2026-11-28 21:13:12"
+  "started_at": "2026-12-08 22:04:00",
+  "finished_at": "2026-12-08 22:11:04"
 }

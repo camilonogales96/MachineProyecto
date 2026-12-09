@@ -481,7 +481,7 @@ class MultiModelService:
         if self.lstm_resources is None:
             return {
                 "ok": False,
-                "error": f"LSTM no disponible en este entorno. {self.lstm_error}. Instala TensorFlow: pip install -r lstm/requirements.txt",
+                "error": f"LSTM no disponible en este entorno. {self.lstm_error}. Instala dependencias: pip install -r requirements.txt",
             }
         from lstm.prediccion_lstm import predecir as lstm_predecir
 

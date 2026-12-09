@@ -52,7 +52,6 @@ Machine Proyecto 2/
 ├── lstm/                              # Modelo 3: LSTM + Atención (TensorFlow/Keras)
 │   ├── entrenar_lstm.py               # Entrenamiento Seq2Seq Encoder-Decoder con Atención
 │   ├── prediccion_lstm.py             # Decodificación autorregresiva de órdenes
-│   ├── requirements.txt               # Dependencias de TensorFlow para LSTM
 │   └── salidas/                       # modelo_lstm.keras, tokenizadores, metadata e historial
 ├── data/                              # Ontología y generación de datasets
 │   ├── menu_ontology.json             # 13 productos del menú, sinónimos e ingredientes
@@ -104,15 +103,10 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### Paso 3: Instalar dependencias
-1. **Dependencias principales (Bi-GRU, Text-CNN, métricas y gráficas):**
-   ```powershell
-   pip install -r requirements.txt
-   ```
-2. **Dependencias del modelo LSTM (TensorFlow / Keras):**
-   ```powershell
-   pip install -r lstm\requirements.txt
-   ```
+### Paso 3: Instalar dependencias (todos los modelos: Bi-GRU, Text-CNN y LSTM)
+```powershell
+pip install -r requirements.txt
+```
 
 ---
 

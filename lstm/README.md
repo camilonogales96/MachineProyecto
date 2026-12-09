@@ -6,7 +6,7 @@ No modifica ni reutiliza directamente el pipeline Bi-GRU/CRF ni la implementaci√
 ## Instalaci√≥n
 
 ```powershell
-pip install -r lstm/requirements.txt
+pip install -r requirements.txt
 ```
 
 ## Entrenamiento

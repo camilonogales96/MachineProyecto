@@ -86,7 +86,6 @@ Machine Proyecto 2/
 ├── lstm/                              # Modelo 3: LSTM + Atención (TensorFlow/Keras)
 │   ├── entrenar_lstm.py               # Entrenamiento Encoder-Decoder con Atención
 │   ├── prediccion_lstm.py             # Decodificación autorregresiva de órdenes
-│   ├── requirements.txt               # Dependencias específicas de TensorFlow
 │   ├── README.md                      # Guía específica del LSTM
 │   └── salidas/                       # modelo_lstm.keras, tokenizadores, metadata e historial
 ├── data/                              # Ontología y datasets compartidos
@@ -111,8 +110,9 @@ Machine Proyecto 2/
 
 ## 4. Dependencias Utilizadas y Para Qué Sirve Cada Una
 
-### Dependencias principales (`requirements.txt`)
+### Dependencias del proyecto (`requirements.txt`)
 * **`torch` (PyTorch):** motor de *Deep Learning* usado para construir, entrenar (backpropagation + optimizador Adam) y ejecutar **Bi-GRU + CRF** y **Text-CNN**.
+* **`tensorflow` (`>=2.15,<2.21`, incluye Keras):** motor de *Deep Learning* utilizado para definir, entrenar y cargar el modelo **LSTM Encoder-Decoder con Atención** (`modelo_lstm.keras`) y sus tokenizadores.
 * **`scikit-learn`:** cálculo de matrices de confusión, exactitud, precisión, sensibilidad y reportes de clasificación.
 * **`seqeval`:** librería especializada en NLP para evaluar etiquetado secuencial BIO (*F1 estricto* por entidad/mención completa, no solo por palabra aislada).
 * **`numpy`:** operaciones matemáticas con arreglos y tensores numéricos.
@@ -120,9 +120,6 @@ Machine Proyecto 2/
 * **`matplotlib` / `seaborn`:** generación de gráficas estáticas (como `graficas_cnn.png`) y soporte para análisis exploratorio.
 * **`tqdm`:** barras de progreso en consola para scripts de procesamiento/entrenamiento.
 * **`jupyter`:** soporte para notebooks de experimentación.
-
-### Dependencias del módulo LSTM (`lstm/requirements.txt`)
-* **`tensorflow` (incluye Keras):** motor de *Deep Learning* utilizado para definir, entrenar y cargar el modelo **LSTM Encoder-Decoder con Atención** (`modelo_lstm.keras`) y sus tokenizadores.
 
 ### Librería estándar de Python (sin instalación adicional)
 * **`http.server`, `threading`, `json`, `urllib`, `subprocess`, `webbrowser`:** alimentan la interfaz web local (`src/web_ui.py`), permiten entrenar en segundo plano sin congelar la app y renderizan todas las gráficas SVG 100% sin depender de librerías externas de frontend.

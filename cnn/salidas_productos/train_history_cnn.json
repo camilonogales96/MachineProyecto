@@ -1,0 +1,20 @@
+{
+  "model": "cnn",
+  "running": false,
+  "mode": "cnn",
+  "stage": "done",
+  "stage_label": "Entrenamiento Text-CNN completado",
+  "active_node": "done",
+  "current_epoch": 12,
+  "total_epochs": 12,
+  "progress_pct": 100.0,
+  "epochs_config": 12,
+  "batch_size_config": 32,
+  "lr_config": 0.001,
+  "primary_history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.2476,
+      "val_acc": 0.9856,
+      "val_f1": 0.8721,
+      "best": 

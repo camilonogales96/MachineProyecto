@@ -1127,9 +1127,7 @@
       if (info && !info.loaded) {
         document.getElementById("warningText").textContent = `${name} no está cargado en este entorno (${info.error || "pendiente"}).`;
         document.getElementById("warningCmd").textContent =
-          activeModel === "lstm"
-            ? "pip install -r lstm/requirements.txt"
-            : activeModel === "cnn"
+          activeModel === "cnn"
             ? "Entrena en la subpestaña Entrenamiento (crea cnn/salidas_productos/)"
             : "pip install -r requirements.txt";
         banner.classList.add("visible");

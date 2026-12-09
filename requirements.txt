@@ -5,6 +5,6 @@ seaborn
 scikit-learn
 jupyter
 torch
-tensorflow
+tensorflow>=2.15,<2.21
 seqeval
 tqdm
