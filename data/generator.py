@@ -17,7 +17,6 @@ if project_root not in sys.path:
 
 from src.preprocessing.tokenizer import SimpleSpanishTokenizer
 
-# Variaciones dialectales y cortesías
 CORTESIAS_INICIO_DIALECTOS = {
     "neutro": ["Hola", "Hola buenas tardes", "Buenas noches", "Buen día", "Buenas", "Por favor", ""],
     "rioplatense": ["Buenas", "Hola che", "Buenas noches", "Hola cómo va", "Che buenas", ""],
@@ -147,12 +146,12 @@ class EnhancedOrderDatasetGenerator:
         with open(ontology_path, "r", encoding="utf-8") as f:
             self.ontology = json.load(f)
         self.tokenizer = SimpleSpanishTokenizer()
-        
+
         self.productos_flat = []
         for cat, items in self.ontology["categorias"].items():
             for item in items:
                 self.productos_flat.append(item)
-                
+
         self.ingredientes = self.ontology["ingredientes_modificables"]
         self.exclusiones = self.ontology["marcadores_exclusion"]
         self.adiciones = self.ontology["marcadores_adicion"]
@@ -162,30 +161,29 @@ class EnhancedOrderDatasetGenerator:
     def _generar_item(self, dialecto: str) -> Tuple[str, Dict[str, Any], List[Tuple[str, str]]]:
         prod_obj = random.choice(self.productos_flat)
         prod_nombre_oral = random.choice(prod_obj["sinonimos"])
-        
+
         cant_str = random.choice(self.cantidades)
         cant_num = self.ontology["cantidades_lexicas"][cant_str]
-        
+
         usar_unidad = random.random() < 0.20
         unidad_str = random.choice(self.unidades) if usar_unidad else None
-        
+
         componentes = [cant_str]
         spans_anotados = [(cant_str, "CANTIDAD")]
-        
+
         if unidad_str:
             componentes.append(unidad_str)
             spans_anotados.append((unidad_str, "UNIDAD"))
             if random.random() < 0.6:
                 componentes.append("de")
-                
+
         componentes.append(prod_nombre_oral)
         spans_anotados.append((prod_nombre_oral, "PRODUCTO"))
-        
+
         exclusiones_list = []
         ingredientes_extra_list = []
         sustituciones_list = []
-        
-        # Posibilidad de Exclusión (35%)
+
         if random.random() < 0.35:
             ing_exc = random.choice(self.ingredientes)
             marc_exc = random.choice(self.exclusiones)
@@ -194,8 +192,7 @@ class EnhancedOrderDatasetGenerator:
             componentes.append(ing_exc)
             spans_anotados.append((ing_exc, "EXCLUSION"))
             exclusiones_list.append(ing_exc)
-            
-        # Posibilidad de Adición / Modificación (30%)
+
         if random.random() < 0.30:
             ing_add = random.choice(self.ingredientes)
             marc_add = random.choice(self.adiciones)
@@ -205,13 +202,12 @@ class EnhancedOrderDatasetGenerator:
             spans_anotados.append((ing_add, "INGREDIENTE"))
             ingredientes_extra_list.append(ing_add)
 
-        # Posibilidad de Sustitución (15%) -> ej: cámbiame el tomate por lechuga
         if random.random() < 0.15:
             ing_de = random.choice(self.ingredientes)
             ing_a = random.choice([x for x in self.ingredientes if x != ing_de])
             marc_sust = random.choice(["cambiando el", "cámbiame el", "cambiando", "en vez de", "cambiar"])
             conector_a = random.choice(["por", "por favor por"])
-            
+
             componentes.append(marc_sust)
             componentes.append(ing_de)
             spans_anotados.append((ing_de, "SUST_DE"))
@@ -234,41 +230,39 @@ class EnhancedOrderDatasetGenerator:
 
     def generar_ejemplo_pedido(self, dialecto: str = "neutro") -> Dict[str, Any]:
         num_items = random.choices([1, 2, 3], weights=[0.55, 0.35, 0.10])[0]
-        
+
         cortesia_ini = random.choice(CORTESIAS_INICIO_DIALECTOS[dialecto])
         verbo = random.choice(VERBOS_PEDIDO_DIALECTOS[dialecto])
         cortesia_fin = random.choice(CORTESIAS_FIN_DIALECTOS[dialecto])
 
-        # Variar escenarios: indecisión (15%) o agregado tardío a pedido anterior (15%)
         r_esc = random.random()
         if r_esc < 0.15:
             cortesia_ini = random.choice(PREFIJOS_INDECISION_PEDIDO)
         elif r_esc < 0.30:
             cortesia_ini = random.choice(PREFIJOS_AGREGADO_TARDIO)
             verbo = ""
-        
+
         items_texts = []
         items_json = []
         all_spans = []
-        
+
         for _ in range(num_items):
             txt, j_item, spans = self._generar_item(dialecto)
             items_texts.append(txt)
             items_json.append(j_item)
             all_spans.extend(spans)
-            
+
         conectores = [", y también ", ", con ", " y ", ", más ", ", además de "]
         cuerpo = items_texts[0]
         for it_txt in items_texts[1:]:
             cuerpo += random.choice(conectores) + it_txt
-            
+
         partes = [p for p in [cortesia_ini, verbo, cuerpo, cortesia_fin] if p]
         texto = " ".join(" ".join(partes).split())
-        
+
         tokens = self.tokenizer.tokenize(texto)
         bio_tags = self._asignar_bio_tags(tokens, all_spans)
-        
-        # Comanda limpia
+
         comanda_partes = []
         for it in items_json:
             p_desc = f"{it['cantidad']}x {it['producto_normalizado']}"
@@ -288,7 +282,7 @@ class EnhancedOrderDatasetGenerator:
             "restricciones_globales": [],
             "notas": []
         }
-        
+
         return {
             "texto": texto,
             "tokens": tokens,
@@ -302,7 +296,7 @@ class EnhancedOrderDatasetGenerator:
     def _asignar_bio_tags(self, tokens: List[str], spans_anotados: List[Tuple[str, str]]) -> List[str]:
         bio_tags = ["O"] * len(tokens)
         spans_anotados.sort(key=lambda x: len(x[0]), reverse=True)
-        
+
         for frase, tag in spans_anotados:
             frase_toks = self.tokenizer.tokenize(frase)
             if not frase_toks:
@@ -358,7 +352,6 @@ class EnhancedOrderDatasetGenerator:
 
         print(f"Gold total cargado: {len(gold_train)} train, {len(gold_val)} val, {len(gold_test)} test")
 
-        # 2. Generar datos sintéticos multi-dialecto con pools disjuntos para evitar fuga train->test
         dialectos = ["neutro", "rioplatense", "mexicano", "andino", "español_españa"]
 
         def _split_pool(pool: List[Tuple[str, str]]):
@@ -414,7 +407,7 @@ if __name__ == "__main__":
         gold_expanded_path=gold_expanded_file,
     )
     dataset_dir = os.path.join(current_dir, "dataset")
-    
+
     for fname, data in [("train.json", train), ("val.json", val), ("test.json", test)]:
         out = os.path.join(dataset_dir, fname)
         with open(out, "w", encoding="utf-8") as f:

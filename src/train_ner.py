@@ -60,17 +60,15 @@ def train_ner_model(
     device: str = "cpu"
 ):
     os.makedirs(output_dir, exist_ok=True)
-    
-    # 1. Cargar datos
+
     train_path = os.path.join(data_dir, "train.json")
     val_path = os.path.join(data_dir, "val.json")
-    
+
     with open(train_path, "r", encoding="utf-8") as f:
         train_data = json.load(f)
     with open(val_path, "r", encoding="utf-8") as f:
         val_data = json.load(f)
 
-    # 2. Cargar o construir Vocabulario de Tokens
     vocab_path = os.path.join(output_dir, "vocab.json")
     if os.path.exists(vocab_path):
         vocab = Vocabulary.load(vocab_path)
@@ -79,17 +77,15 @@ def train_ner_model(
         vocab.build_vocab([d["tokens"] for d in train_data])
         vocab.save(vocab_path)
 
-    # 3. Construir Vocabulario de Tags BIO
     tag_vocab = TagVocabulary(pad_tag="<PAD>")
     all_train_tags = [d["bio_tags"] for d in train_data if "bio_tags" in d]
     tag_vocab.build_vocab(all_train_tags)
-    
+
     tag_vocab_path = os.path.join(output_dir, "tag_vocab.json")
     tag_vocab.save(tag_vocab_path)
     pad_tag_id = tag_vocab.tag2id["<PAD>"]
     print(f"Tags BIO registrados ({len(tag_vocab)}): {list(tag_vocab.tag2id.keys())}")
 
-    # 4. DataLoaders
     train_ds = NERDataset(train_data, vocab, tag_vocab)
     val_ds = NERDataset(val_data, vocab, tag_vocab)
 
@@ -102,7 +98,6 @@ def train_ner_model(
         collate_fn=lambda b: ner_collate_fn(b, vocab.pad_idx, pad_tag_id)
     )
 
-    # 5. Inicializar Modelo Bi-GRU + CRF
     model = BiGRUNERTagger(
         vocab_size=len(vocab),
         num_tags=len(tag_vocab),
@@ -134,7 +129,6 @@ def train_ner_model(
 
         avg_train_loss = total_loss / len(train_loader)
 
-        # Validación con Viterbi y seqeval
         model.eval()
         val_pred_tags = []
         val_true_tags = []
@@ -148,7 +142,6 @@ def train_ner_model(
                     val_pred_tags.append(pred_str_tags)
                 val_true_tags.extend(raw_tags)
 
-        # Truncar predicciones a la longitud real si difiere por padding
         aligned_preds = []
         for p, t in zip(val_pred_tags, val_true_tags):
             aligned_preds.append(p[:len(t)])
@@ -165,7 +158,6 @@ def train_ner_model(
     print(f"\nMejor F1 (seqeval) de Validación: {best_val_f1*100:.2f}%")
     print(f"Modelo NER guardado exitosamente en: {best_model_path}")
 
-    # Reporte final detallado
     model.load_state_dict(torch.load(best_model_path))
     model.eval()
     val_pred_tags, val_true_tags = [], []

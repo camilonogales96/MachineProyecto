@@ -28,28 +28,24 @@ class OrderExtractionPipeline:
         self.device = device
         self.models_dir = models_dir or os.path.join(PROJECT_ROOT, "models_saved")
         self.ontology_path = ontology_path or os.path.join(PROJECT_ROOT, "data", "menu_ontology.json")
-        
-        # 1. Cargar Ontología
+
         with open(self.ontology_path, "r", encoding="utf-8") as f:
             self.ontology = json.load(f)
-            
-        # 2. Inicializar componentes auxiliares
+
         self.tokenizer = SimpleSpanishTokenizer()
         self.relation_extractor = OrderRelationExtractor(self.ontology)
         self.parser = OrderParser(self.ontology)
-        
-        # 3. Cargar Vocabularios
+
         vocab_file = os.path.join(self.models_dir, "vocab.json")
         tag_vocab_file = os.path.join(self.models_dir, "tag_vocab.json")
         intent_map_file = os.path.join(self.models_dir, "intent_map.json")
-        
+
         self.vocab = Vocabulary.load(vocab_file)
         self.tag_vocab = TagVocabulary.load(tag_vocab_file)
         with open(intent_map_file, "r", encoding="utf-8") as f:
             self.intent_map = json.load(f)
         self.id2intent = {v: k for k, v in self.intent_map.items()}
-        
-        # 4. Cargar Modelo de Intención
+
         self.intent_model = BiGRUIntentClassifier(
             vocab_size=len(self.vocab),
             embedding_dim=128,
@@ -62,8 +58,7 @@ class OrderExtractionPipeline:
         intent_weights = os.path.join(self.models_dir, "intent_model.pt")
         self.intent_model.load_state_dict(torch.load(intent_weights, map_location=self.device))
         self.intent_model.eval()
-        
-        # 5. Cargar Modelo NER + CRF
+
         self.ner_model = BiGRUNERTagger(
             vocab_size=len(self.vocab),
             num_tags=len(self.tag_vocab),
@@ -91,15 +86,13 @@ class OrderExtractionPipeline:
                 "contrato_json": {"intencion": "saludo_otro", "items": []},
                 "comanda_cocina": "[VACIO]"
             }
-            
+
         input_ids = torch.tensor([self.vocab.encode(tokens)], dtype=torch.long, device=self.device)
-        
-        # 1. Clasificación de Intención
+
         with torch.no_grad():
             intent_pred_id = self.intent_model.predict(input_ids).item()
             intent_str = self.id2intent.get(intent_pred_id, "pedido")
-            
-        # 2. Si no es pedido, derivar directamente
+
         if intent_str != "pedido":
             bio_tags = ["O"] * len(tokens)
             contract = {
@@ -117,26 +110,21 @@ class OrderExtractionPipeline:
                 "contrato_json": contract,
                 "comanda_cocina": kitchen_line
             }
-            
-        # 3. Extracción de Entidades con Bi-GRU + CRF (Viterbi)
+
         with torch.no_grad():
             paths = self.ner_model.decode(input_ids)
             pred_tag_ids = paths[0]
             bio_tags = self.tag_vocab.decode(pred_tag_ids)
-            # Asegurar misma longitud que tokens
             bio_tags = bio_tags[:len(tokens)]
             if len(bio_tags) < len(tokens):
                 bio_tags.extend(["O"] * (len(tokens) - len(bio_tags)))
-                
-        # 4. Vinculación de Relaciones
+
         raw_items = self.relation_extractor.extract_relations(tokens, bio_tags)
-        
-        # 5. Normalización y Contrato JSON
+
         contract = self.parser.build_contract_json(intent_str, raw_items)
-        
-        # 6. Formateo de Comanda para Cocina
+
         kitchen_line = self.parser.format_kitchen_line(contract)
-        
+
         return {
             "texto_original": text,
             "intencion": intent_str,

@@ -39,7 +39,6 @@ DATASET_DIR = os.path.join(PROJECT_ROOT, "data", "dataset")
 MODELS_DIR = os.path.join(PROJECT_ROOT, "models_saved")
 ONTOLOGY_PATH = os.path.join(PROJECT_ROOT, "data", "menu_ontology.json")
 
-# Rutas de artefactos por modelo
 BIGRU_EVAL_PATH = os.path.join(MODELS_DIR, "eval_metrics.json")
 BIGRU_TRAIN_HIST_PATH = os.path.join(MODELS_DIR, "train_history.json")
 
@@ -153,9 +152,6 @@ class MultiModelService:
         self._load_cnn()
         self._load_lstm()
 
-    # ------------------------------------------------------------------
-    # Carga de modelos
-    # ------------------------------------------------------------------
     def _load_bigru(self) -> None:
         try:
             from src.pipeline import OrderExtractionPipeline
@@ -190,9 +186,6 @@ class MultiModelService:
             self.lstm_resources = None
             self.lstm_error = f"{type(exc).__name__}: {exc}"
 
-    # ------------------------------------------------------------------
-    # Estado de entrenamiento
-    # ------------------------------------------------------------------
     def _default_train_state(self, model_key: str) -> Dict[str, Any]:
         default_epochs = 40 if model_key == "lstm" else 12
         return {
@@ -219,7 +212,6 @@ class MultiModelService:
         }
 
     def _load_saved_histories(self) -> None:
-        # Bi-GRU
         bh = _read_json_safe(BIGRU_TRAIN_HIST_PATH)
         if isinstance(bh, dict):
             st = self._train_states["bigru"]
@@ -235,7 +227,6 @@ class MultiModelService:
             if bh.get("best_ner_f1") is not None:
                 st["best_secondary"] = bh.get("best_ner_f1")
 
-        # CNN
         ch = _read_json_safe(CNN_TRAIN_HIST_PATH)
         if isinstance(ch, dict):
             st = self._train_states["cnn"]
@@ -243,7 +234,6 @@ class MultiModelService:
             st["model"] = "cnn"
             st["running"] = False
 
-        # LSTM (historial_lstm.json nativo de Keras)
         lh = _read_json_safe(LSTM_HIST_PATH)
         if isinstance(lh, dict) and isinstance(lh.get("history"), dict):
             hist = lh["history"]
@@ -314,9 +304,6 @@ class MultiModelService:
         with self._train_lock:
             return dict(self._train_states[model_key])
 
-    # ------------------------------------------------------------------
-    # Estado global de los 3 modelos + dataset
-    # ------------------------------------------------------------------
     def get_status(self) -> Dict[str, Any]:
         splits: Dict[str, Any] = {}
         bio_counter: collections.Counter = collections.Counter()
@@ -343,7 +330,6 @@ class MultiModelService:
                             if tag.startswith("B-"):
                                 bio_counter[tag[2:]] += 1
 
-        # Vocabularios
         bigru_vocab = 0
         vdata = _read_json_safe(os.path.join(MODELS_DIR, "vocab.json"))
         if isinstance(vdata, dict):
@@ -358,7 +344,6 @@ class MultiModelService:
         lstm_hist = _read_json_safe(LSTM_HIST_PATH) or {}
         lstm_eval = _read_json_safe(LSTM_EVAL_PATH)
         if lstm_eval is None and lstm_hist:
-            # Resumen directo desde historial_lstm.json si existe
             val_accs = lstm_hist.get("history", {}).get("val_accuracy", [])
             lstm_eval = {
                 "evaluated_at": "Desde historial_lstm.json",
@@ -421,9 +406,6 @@ class MultiModelService:
             },
         }
 
-    # ------------------------------------------------------------------
-    # Inferencia unificada por modelo
-    # ------------------------------------------------------------------
     def predict(self, model_key: str, texto: str) -> Dict[str, Any]:
         if model_key not in VALID_MODELS:
             return {"ok": False, "error": f"Modelo desconocido: {model_key}"}
@@ -496,7 +478,6 @@ class MultiModelService:
                 "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
             }
 
-        # LSTM
         if self.lstm_resources is None:
             return {
                 "ok": False,
@@ -522,9 +503,6 @@ class MultiModelService:
             "latency_ms": round((time.perf_counter() - t0) * 1000, 2),
         }
 
-    # ------------------------------------------------------------------
-    # Evaluación en test.json por modelo
-    # ------------------------------------------------------------------
     def evaluate_model(self, model_key: str) -> Dict[str, Any]:
         if model_key == "bigru":
             return self._evaluate_bigru()
@@ -710,7 +688,6 @@ class MultiModelService:
         x_test = pad_sequences(sec_in, maxlen=metadata["max_entrada"], padding="post", truncating="post")
         em = float(exactitud_comandas(modelo, x_test, prueba_y, tok_out, metadata["max_salida"]))
 
-        # Derivar intención predicha desde la secuencia decodificada para calcular las 7 métricas
         pred_ids = decodificar_lote(modelo, x_test, tok_out, metadata["max_salida"])
         y_true_intent, y_pred_intent = [], []
         for idx, seq in enumerate(pred_ids):
@@ -756,9 +733,6 @@ class MultiModelService:
             json.dump(metrics, f, ensure_ascii=False, indent=2)
         return {"ok": True, "eval_metrics": metrics}
 
-    # ------------------------------------------------------------------
-    # Entrenamiento en segundo plano por modelo
-    # ------------------------------------------------------------------
     def start_training(
         self,
         model_key: str = "bigru",
@@ -1152,7 +1126,6 @@ class MultiModelService:
                 self._train_states[m].update({"running": False, "stage": "error", "stage_label": "Error en entrenamiento LSTM", "active_node": "error", "error": f"{type(exc).__name__}: {exc}"})
 
 
-# Alias de compatibilidad
 PipelineService = MultiModelService
 
 

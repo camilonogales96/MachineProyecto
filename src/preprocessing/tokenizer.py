@@ -11,8 +11,7 @@ class SimpleSpanishTokenizer:
     """
     Tokenizador determinista con extracción de offsets para soporte de BIO tagging en NER.
     """
-    
-    # Patrón de tokenización: palabras con tildes/eñes, números y signos relevantes
+
     TOKEN_REGEX = re.compile(r"[a-záéíóúüñA-ZÁÉÍÓÚÜÑ0-9]+|[^\s\w]", re.UNICODE)
 
     def __init__(self, lowercase: bool = True, strip_accents: bool = False):
@@ -23,15 +22,12 @@ class SimpleSpanishTokenizer:
         """Limpia espacios repetidos y normaliza caracteres Unicode."""
         if not text:
             return ""
-        # Normalización Unicode NFC
         text = unicodedata.normalize("NFC", text)
         if self.strip_accents:
-            # Remueve tildes si se especifica
             text = "".join(
                 c for c in unicodedata.normalize("NFD", text)
                 if unicodedata.category(c) != "Mn"
             )
-        # Normaliza espacios en blanco
         text = re.sub(r"\s+", " ", text).strip()
         return text
 

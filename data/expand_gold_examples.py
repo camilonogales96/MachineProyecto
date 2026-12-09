@@ -146,9 +146,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
         idx += 1
         return f"exp_{idx:06d}"
 
-    # ------------------------------------------------------------------
-    # 1. INDECISIONES DEL CLIENTE (resueltas en pedido)
-    # ------------------------------------------------------------------
     indecisiones_pedido = [
         (
             "train",
@@ -274,9 +271,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
     for sp, txt, dial, spans, items, com in indecisiones_pedido:
         records.append(_make_order_record(next_id(), sp, txt, "indecision_cliente", dial, spans, items, com, tok, ["cliente_indeciso"]))
 
-    # ------------------------------------------------------------------
-    # 2. AGREGADOS TARDÍOS (aumentar cosas al pedido luego de un rato)
-    # ------------------------------------------------------------------
     agregados_tardios = [
         (
             "train",
@@ -399,9 +393,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
     for sp, txt, dial, spans, items, com in agregados_tardios:
         records.append(_make_order_record(next_id(), sp, txt, "agregado_tardio", dial, spans, items, com, tok, ["agregado_a_pedido_existente"]))
 
-    # ------------------------------------------------------------------
-    # 3. PEDIDOS NATURALES (sin cantidad explícita, diminutivos, complejos)
-    # ------------------------------------------------------------------
     pedidos_naturales = [
         (
             "train",
@@ -583,9 +574,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
     for sp, txt, dial, spans, items, com in pedidos_naturales:
         records.append(_make_order_record(next_id(), sp, txt, "pedido_natural_variado", dial, spans, items, com, tok))
 
-    # ------------------------------------------------------------------
-    # 4. CANCELACIONES DE PEDIDOS (reclamo / consulta según el tono)
-    # ------------------------------------------------------------------
     cancelaciones = [
         ("train", "Hola, necesito cancelar mi pedido por favor, surgió un imprevisto", "reclamo", "cancelacion_pedido", "neutro"),
         ("train", "Disculpa, anula la orden que hice hace 5 minutos porque ya no voy a estar en casa", "reclamo", "cancelacion_pedido", "neutro"),
@@ -607,9 +595,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
     for sp, txt, intent, esc, dial in cancelaciones:
         records.append(_make_non_order_record(next_id(), sp, txt, intent, esc, dial, tok))
 
-    # ------------------------------------------------------------------
-    # 5. INDECISIONES EN CONSULTA (pidiendo recomendaciones / precios)
-    # ------------------------------------------------------------------
     indecisiones_consulta = [
         ("train", "Hola, no sé qué pedir hoy, ¿cuál hamburguesa me recomiendan?", "consulta", "indecision_consulta", "neutro"),
         ("train", "Estoy dudando entre la hamburguesa doble y la especial, ¿cuál llena más?", "consulta", "indecision_consulta", "neutro"),
@@ -625,11 +610,7 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
     for sp, txt, intent, esc, dial in indecisiones_consulta:
         records.append(_make_non_order_record(next_id(), sp, txt, intent, esc, dial, tok))
 
-    # ------------------------------------------------------------------
-    # 6. CONSULTAS, RECLAMOS Y SALUDOS REALISTAS ADICIONALES
-    # ------------------------------------------------------------------
     otros_reales = [
-        # Consultas variadas
         ("train", "¿Hacen entregas hasta la zona norte o solo centro?", "consulta", "consulta_delivery", "neutro"),
         ("train", "Buenas, ¿el pago contra entrega puede ser con QR o solo efectivo?", "consulta", "consulta_pago", "andino"),
         ("train", "¿Cuánto cuesta la hamburguesa doble con papas fritas?", "consulta", "consulta_precio", "neutro"),
@@ -639,7 +620,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
         ("train", "¿Puedo pasar a recoger mi orden directo en el local?", "consulta", "consulta_retiro", "mexicano"),
         ("val", "¿Aceptan transferencia bancaria al momento de entregar?", "consulta", "consulta_pago", "neutro"),
         ("test", "Hola, ¿en cuánto tiempo más o menos llega el delivery?", "consulta", "consulta_tiempo", "neutro"),
-        # Reclamos variados
         ("train", "Me mandaron fanta en vez de coca cola y las papas llegaron heladas", "reclamo", "reclamo_equivocado", "neutro"),
         ("train", "Pedí expresamente sin tomate porque soy alérgico y igual le pusieron", "reclamo", "reclamo_alergia", "neutro"),
         ("train", "El repartidor se perdió y nunca me llamó, llevo hora y media esperando", "reclamo", "reclamo_demora", "rioplatense"),
@@ -649,7 +629,6 @@ def build_expanded_gold() -> List[Dict[str, Any]]:
         ("train", "No me llegó el vuelto correcto y tampoco trajeron servilletas", "reclamo", "reclamo_cobro", "neutro"),
         ("val", "La bolsa vino abierta y falta una hamburguesa simple de las tres que pagué", "reclamo", "reclamo_faltante", "neutro"),
         ("test", "Hace más de una hora que confirmaron mi pedido y sigue sin llegar nada", "reclamo", "reclamo_demora", "neutro"),
-        # Saludos y pausas conversacionales
         ("train", "Hola buenas tardes, dame un minuto que estoy viendo la carta", "saludo_otro", "pausa_menu", "neutro"),
         ("train", "Buenas, enseguida te paso lo que vamos a pedir", "saludo_otro", "pausa_menu", "rioplatense"),
         ("train", "Muchas gracias por la atención, estuvo todo riquísimo", "saludo_otro", "agradecimiento", "neutro"),

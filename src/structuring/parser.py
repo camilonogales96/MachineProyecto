@@ -28,7 +28,6 @@ class OrderParser:
         if raw_clean in self.synonym_to_canonical:
             return self.synonym_to_canonical[raw_clean]
 
-        # Prioriza el sinónimo más específico (más largo) con límites de palabra
         for syn in sorted(self.synonym_to_canonical, key=len, reverse=True):
             if re.search(rf"(?<!\w){re.escape(syn)}(?!\w)", raw_clean):
                 return self.synonym_to_canonical[syn]
@@ -51,7 +50,7 @@ class OrderParser:
                 "restricciones_globales": []
             }
             normalized_items.append(item_entry)
-            
+
         contract = {
             "intencion": intent,
             "items": normalized_items,
@@ -63,7 +62,7 @@ class OrderParser:
     def format_kitchen_line(self, contract: Dict[str, Any]) -> str:
         if contract.get("intencion") != "pedido" or not contract.get("items"):
             return f"[{contract.get('intencion', 'sin_pedido').upper()}]"
-            
+
         parts = []
         for it in contract["items"]:
             desc = f"{it['cantidad']}x {it['producto_normalizado']}"
@@ -77,5 +76,5 @@ class OrderParser:
                 for s in it["sustituciones"]:
                     desc += f" (cambio {s['de']} por {s['a']})"
             parts.append(desc)
-            
+
         return ", ".join(parts)

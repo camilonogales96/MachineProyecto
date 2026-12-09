@@ -24,7 +24,6 @@ class Vocabulary:
         self.id2token: Dict[int, str] = {}
         self.freqs: Counter = Counter()
 
-        # Registrar tokens especiales
         self._add_special_tokens()
 
     def _add_special_tokens(self):
@@ -68,7 +67,6 @@ class Vocabulary:
         for tokens in tokenized_texts:
             self.freqs.update(tokens)
 
-        # Ordenar por frecuencia descendente
         most_common = self.freqs.most_common()
         for token, count in most_common:
             if count < min_freq:

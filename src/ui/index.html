@@ -52,7 +52,6 @@
       padding: 26px 24px 64px;
     }
 
-    /* Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -78,7 +77,6 @@
       font-size: 0.93rem;
     }
 
-    /* Nivel 1: 4 Pestañas principales (3 Modelos + Comparativa) */
     .model-tabs {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -193,7 +191,6 @@
     .dot.ok { background: var(--basil); box-shadow: 0 0 0 3px rgba(43, 107, 62, 0.18); }
     .dot.warn { background: var(--amber); box-shadow: 0 0 0 3px rgba(156, 93, 15, 0.18); }
 
-    /* Nivel 2: Subpestañas (Analizador | Dataset y Modelo | Entrenamiento) */
     .subnav-bar {
       display: flex;
       flex-wrap: wrap;
@@ -243,7 +240,6 @@
       box-shadow: var(--shadow-sm);
     }
 
-    /* Alert Banner */
     .banner {
       display: none;
       padding: 12px 16px;
@@ -263,7 +259,6 @@
       font-size: 0.8rem;
     }
 
-    /* Views */
     .subview { display: none; }
     .subview.active { display: block; }
 
@@ -381,7 +376,6 @@
     }
     .chip:hover { border-color: var(--accent); background: #fff; color: var(--accent-dark); }
 
-    /* Order Ticket */
     .ticket {
       background: #fffefb;
       border: 1.5px solid var(--ink);
@@ -442,7 +436,6 @@
       margin-top: 12px;
     }
 
-    /* BIO Ribbon */
     .bio-ribbon { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 
     .tok {
@@ -521,7 +514,6 @@
       font-size: 0.88rem;
     }
 
-    /* KPIs & Charts */
     .kpi-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -681,7 +673,6 @@
     .eval-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 18px; }
     .eval-status-msg { font-size: 0.83rem; color: var(--ink-muted); }
 
-    /* Training Controls & Graph */
     .train-controls {
       display: grid;
       grid-template-columns: 1.5fr 0.7fr 0.7fr 0.8fr auto;
@@ -747,7 +738,6 @@
       </div>
     </header>
 
-    <!-- NIVEL 1: 4 PESTAÑAS PRINCIPALES (3 MODELOS + COMPARATIVA) -->
     <nav class="model-tabs" role="tablist" aria-label="Modelos de Deep Learning">
       <button class="model-tab active" data-model="bigru" type="button">
         <div class="model-tab-top">
@@ -782,7 +772,6 @@
       </button>
     </nav>
 
-    <!-- NIVEL 2: 3 SUBPESTAÑAS DENTRO DEL MODELO ACTIVO -->
     <div class="subnav-bar" id="subnavBar">
       <div class="active-model-info" id="activeModelBanner">
         Modelo activo: <strong>Bi-GRU</strong> — Identifica el tipo de mensaje y extrae productos, cantidades y cambios
@@ -799,7 +788,6 @@
       <code id="warningCmd"></code>
     </div>
 
-    <!-- SUBPESTAÑA 1: ANALIZADOR -->
     <section class="subview active" id="view-analyzer">
       <div class="workspace">
         <section>
@@ -869,7 +857,6 @@
       </div>
     </section>
 
-    <!-- SUBPESTAÑA 2: DATASET Y MODELO -->
     <section class="subview" id="view-dataset">
       <div class="kpi-grid" id="kpiGrid"></div>
 
@@ -909,7 +896,6 @@
       </div>
     </section>
 
-    <!-- SUBPESTAÑA 3: ENTRENAMIENTO -->
     <section class="subview" id="view-training">
       <div class="panel" style="margin-bottom: 20px;">
         <div class="panel-title">
@@ -986,7 +972,6 @@
       </div>
     </section>
 
-    <!-- VISTA 4: COMPARATIVA GLOBAL DE LOS 3 MODELOS -->
     <section class="subview" id="view-compare">
       <div class="panel" style="margin-bottom: 20px;">
         <div class="eval-header" style="margin-bottom: 0;">
@@ -1041,6 +1026,7 @@
   </div>
 
   <script>
+
     let activeModel = "bigru";
     let activeSubtab = "analyzer";
     let globalStatus = null;
@@ -1059,9 +1045,6 @@
     const runEvalBtn = document.getElementById("runEvalBtn");
     const trainBtn = document.getElementById("trainBtn");
 
-    // ------------------------------------------------------------------
-    // Navegación: 3 Pestañas de Modelo + 3 Subpestañas
-    // ------------------------------------------------------------------
     document.querySelectorAll(".model-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
         activeModel = btn.dataset.model;
@@ -1140,7 +1123,6 @@
           ? "Etiquetado BIO de Productos (Text-CNN)"
           : "Etiquetado Secuencial BIO (Bi-GRU + CRF)";
 
-      // Banner de advertencia si el modelo activo no está cargado
       const banner = document.getElementById("warningBanner");
       if (info && !info.loaded) {
         document.getElementById("warningText").textContent = `${name} no está cargado en este entorno (${info.error || "pendiente"}).`;
@@ -1155,7 +1137,6 @@
         banner.classList.remove("visible");
       }
 
-      // Reset o mostrar último resultado del historial de este modelo
       const hist = historyByModel[activeModel];
       if (hist.length) {
         renderResult(hist[0]);
@@ -1173,7 +1154,6 @@
       }
       renderQueue();
 
-      // Controles de entrenamiento específicos del modelo
       document.getElementById("trainPanelTitle").textContent = `Control de Entrenamiento · ${name}`;
       document.getElementById("modeFieldWrap").style.display = activeModel === "bigru" ? "block" : "none";
       document.getElementById("lrFieldWrap").style.display = activeModel === "lstm" ? "none" : "block";
@@ -1209,9 +1189,6 @@
       }
     }
 
-    // ------------------------------------------------------------------
-    // SUBPESTAÑA 1: ANALIZADOR
-    // ------------------------------------------------------------------
     async function analyzeMessage() {
       const texto = msgInput.value.trim();
       if (!texto) return;
@@ -1301,9 +1278,6 @@
       });
     }
 
-    // ------------------------------------------------------------------
-    // SUBPESTAÑA 2: DATASET Y MODELO
-    // ------------------------------------------------------------------
     function renderDatasetAndModel(data) {
       const mInfo = data.models?.[activeModel] || {};
       const tr = data.splits?.train || { total: 0, gold: 0, intents: {} };
@@ -1450,7 +1424,6 @@
     function renderEvalMetrics(m) {
       const pct = (v) => (v === null || v === undefined ? "—" : `${(v * 100).toFixed(1)}%`);
 
-      // Vista especializada para LSTM Seq2Seq
       if (m.seq2seq_mode) {
         document.getElementById("evalMetaText").textContent = `Evaluación Seq2Seq (${m.evaluated_at}) · ${m.test_samples} ejemplos de prueba`;
         const valEm = m.validation_exact_match ?? 0;
@@ -1477,7 +1450,6 @@
         return;
       }
 
-      // Vista completa de 7 métricas de clasificación + Matriz de confusión (Bi-GRU y Text-CNN)
       document.getElementById("evalMetaText").textContent =
         `Última evaluación: ${m.evaluated_at} · ${m.test_samples} mensajes · Latencia media: ${m.avg_latency_ms ?? "—"} ms`;
       const acc = m.intent_accuracy ?? 0;
@@ -1581,9 +1553,6 @@
       }
     }
 
-    // ------------------------------------------------------------------
-    // SUBPESTAÑA 3: ENTRENAMIENTO (Grafo Neuronal específico por modelo)
-    // ------------------------------------------------------------------
     function renderTrainingGraph(modelKey, state) {
       const running = Boolean(state?.running);
       const active = state?.active_node || "idle";
@@ -1827,9 +1796,6 @@
       }
     }
 
-    // ------------------------------------------------------------------
-    // VISTA 4: COMPARATIVA GLOBAL DE LOS 3 MODELOS
-    // ------------------------------------------------------------------
     document.querySelectorAll(".cmp-beta").forEach((pill) => {
       pill.addEventListener("click", () => {
         currentBeta = parseFloat(pill.dataset.beta);
@@ -1965,7 +1931,6 @@
         <div class="kpi-card"><div class="label">Mejor F1-Macro</div><div class="value">${pct(wF1.val)}</div><div class="sub">${wF1.model}</div></div>
       `;
 
-      // Gráfica 1: Barras agrupadas de las 7 métricas
       const metricDefs = [
         { key: "accuracy", label: "Exactitud" },
         { key: "error_rate", label: "Error" },
@@ -1999,7 +1964,6 @@
         <svg viewBox="0 0 ${w} ${h}" width="100%" style="max-height:245px;">${bars.join("")}</svg>
         <div class="chart-legend">${modelsMeta.map((m) => `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};"></span>${m.name}</span>`).join("")}</div>`;
 
-      // Gráfica 2: Radar Chart (6 ejes positivos)
       const axes = [
         { key: "accuracy", label: "Exactitud" },
         { key: "sensitivity", label: "Sensibilidad" },
@@ -2041,7 +2005,6 @@
         </div>
         <div class="chart-legend" style="justify-content:center;">${modelsMeta.map((m) => `<span class="legend-item"><span class="legend-swatch" style="background:${m.color};"></span>${m.name}</span>`).join("")}</div>`;
 
-      // Tabla comparativa completa
       const rows = [
         { label: "Exactitud (Accuracy)", key: "accuracy", fmt: pct, lower: false },
         { label: "Tasa de Error", key: "error_rate", fmt: pct, lower: true },
@@ -2089,6 +2052,7 @@
     }
 
     loadStatus();
+
   </script>
 </body>
 </html>

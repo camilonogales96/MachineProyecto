@@ -67,7 +67,7 @@ def extract_chunks(tokens: List[str], tags: List[str]) -> List[Dict[str, Any]]:
                 curr_type = tag_type
                 curr_tokens = [tok]
                 start_idx = i
-        else:  # 'O'
+        else:
             if curr_type:
                 chunks.append({
                     "type": curr_type,
@@ -148,7 +148,6 @@ class OrderRelationExtractor:
         if not product_chunks:
             return []
 
-        # Calcular el inicio del prefijo (cantidad/unidad) de cada producto
         prefix_starts: List[int] = []
         for i, prod in enumerate(product_chunks):
             min_bound = product_chunks[i - 1]["end"] if i > 0 else 0
@@ -166,7 +165,6 @@ class OrderRelationExtractor:
             modificaciones: List[str] = []
             sustituciones: List[Dict[str, str]] = []
 
-            # 1. Prefijo izquierdo [left_bound, prod["start"]): cantidad y unidad
             left_chunks = [c for c in chunks if c["start"] >= left_bound and c["end"] <= prod["start"]]
             found_qty = False
             for lc in left_chunks:
@@ -178,20 +176,16 @@ class OrderRelationExtractor:
                 elif t == "UNIDAD":
                     unidad = lc["text"]
 
-            # Respaldo léxico en el prefijo izquierdo (ej. "doble porción de papas",
-            # "una porción doble de papas", "tres latas de cerveza")
             for idx in range(left_bound, prod["start"]):
                 tok = tokens[idx].lower().strip()
                 if tok in self.unidades_validas and unidad is None:
                     unidad = tokens[idx]
                 if tok.isdigit() or tok in self.cantidades_lexicas:
                     val = self.parse_cantidad(tok)
-                    # Prioriza multiplicadores explícitos > 1 (ej. "una porción doble" -> 2)
                     if not found_qty or (val > 1 and cantidad == 1):
                         cantidad = val
                         found_qty = True
 
-            # 2. Ámbito derecho [prod["end"], right_bound): exclusiones, ingredientes y sustituciones
             right_chunks = [c for c in chunks if c["start"] >= prod["end"] and c["end"] <= right_bound]
             pending_sust_de: Optional[str] = None
 

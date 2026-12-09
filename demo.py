@@ -24,7 +24,7 @@ def main():
     print("  Modelos Bi-GRU + CRF entrenados 100% From Scratch")
     print("=" * 70)
     print("Cargando pipeline y modelos entrenados...")
-    
+
     pipeline = OrderExtractionPipeline()
     print("¡Sistema listo!\n")
     print("Puedes escribir cualquier mensaje de prueba en español.")
@@ -50,8 +50,7 @@ def main():
             print(f"INTENCIÓN DETECTADA : {resultado['intencion'].upper()}")
             print(f"COMANDA PARA COCINA : {resultado['comanda_cocina']}")
             print("=" * 50)
-            
-            # Mostrar tokens con sus etiquetas BIO si es pedido
+
             if resultado["intencion"] == "pedido":
                 print("\n[Entidades BIO Reconocidas]:")
                 entidades_detectadas = [

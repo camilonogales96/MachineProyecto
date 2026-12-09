@@ -33,12 +33,10 @@ class BiGRUIntentClassifier(nn.Module):
         self.pad_idx = pad_idx
         self.num_classes = num_classes
         self.hidden_dim = hidden_dim
-        
-        # 1. Embedding
+
         self.embedding = nn.Embedding(vocab_size, embedding_dim, padding_idx=pad_idx)
         self.embed_dropout = nn.Dropout(dropout)
-        
-        # 2. GRU Bidireccional (Bi-GRU)
+
         self.gru = nn.GRU(
             input_size=embedding_dim,
             hidden_size=hidden_dim,
@@ -47,10 +45,9 @@ class BiGRUIntentClassifier(nn.Module):
             batch_first=True,
             dropout=dropout if num_layers > 1 else 0.0
         )
-        
-        gru_out_dim = hidden_dim * 2  # Bidireccional: forward + backward
-        
-        # 3. Capa Densa / Lineal de clasificación
+
+        gru_out_dim = hidden_dim * 2
+
         self.classifier = nn.Sequential(
             nn.Dropout(dropout),
             nn.Linear(gru_out_dim, hidden_dim),
@@ -66,21 +63,17 @@ class BiGRUIntentClassifier(nn.Module):
         Returns:
             logits: [batch_size, num_classes]
         """
-        mask = (input_ids != self.pad_idx)  # [batch_size, seq_len]
-        
-        # [batch_size, seq_len, embedding_dim]
+        mask = (input_ids != self.pad_idx)
+
         embedded = self.embed_dropout(self.embedding(input_ids))
-        
-        # Bi-GRU forward -> [batch_size, seq_len, hidden_dim * 2]
+
         gru_out, h_n = self.gru(embedded)
-        
-        # Mean Pooling ponderado por la máscara (ignora tokens PAD)
-        mask_expanded = mask.unsqueeze(-1).float()  # [batch_size, seq_len, 1]
+
+        mask_expanded = mask.unsqueeze(-1).float()
         sum_masked = torch.sum(gru_out * mask_expanded, dim=1)
         lengths_clamped = torch.clamp(mask_expanded.sum(dim=1), min=1.0)
-        pooled = sum_masked / lengths_clamped  # [batch_size, hidden_dim * 2]
-        
-        # Capa Densa / Lineal
+        pooled = sum_masked / lengths_clamped
+
         logits = self.classifier(pooled)
         return logits
 

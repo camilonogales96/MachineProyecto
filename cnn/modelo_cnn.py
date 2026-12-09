@@ -14,7 +14,6 @@ ETIQUETAS_PRODUCTO = {
     "I-PRODUCTO": 2,
 }
 
-# Alias coloquiales que aparecen en los datos y que se normalizan al menú.
 ALIAS_PRODUCTO = {
     "papita": "Papas Fritas",
     "papitas": "Papas Fritas",
@@ -27,8 +26,6 @@ ALIAS_PRODUCTO = {
 }
 
 
-# Palabras genéricas (unidades, tamaños o modificadores) que por sí solas
-# nunca deben normalizarse a un producto del menú.
 MODIFICADORES_NO_PRODUCTO = {
     "doble",
     "dobles",
@@ -83,8 +80,6 @@ def normalizar_mencion_producto(mencion: str, parser) -> str:
     if mencion_limpia in sinonimos:
         return sinonimos[mencion_limpia]
 
-    # Prioriza el sinónimo completo más específico (por límites de palabra)
-    # sin usar búsqueda inversa (mencion in sinonimo), que causa falsos positivos.
     for sinonimo in sorted(sinonimos, key=len, reverse=True):
         if sinonimo in MODIFICADORES_NO_PRODUCTO:
             continue
@@ -151,9 +146,7 @@ class ReconocedorProductosCNN(nn.Module):
         if input_ids.size(1) == 0:
             raise ValueError("La longitud de secuencia debe ser mayor que cero.")
 
-        # [B, L] -> [B, L, 128], donde B es el lote y L la longitud del texto.
         incrustaciones = self.embedding(input_ids)
-        # Conv1d recibe los canales antes de la dimensión temporal: [B, 128, L].
         caracteristicas = incrustaciones.transpose(1, 2)
 
         salidas_convolucionales = []
@@ -161,27 +154,21 @@ class ReconocedorProductosCNN(nn.Module):
             self.tamanos_kernel,
             self.convoluciones,
         ):
-            # Se agrega relleno asimétrico cuando haga falta para conservar L.
             relleno_izquierdo = (tamano - 1) // 2
             relleno_derecho = tamano - 1 - relleno_izquierdo
             entrada_rellenada = F.pad(
                 caracteristicas,
                 (relleno_izquierdo, relleno_derecho),
             )
-            # [B, 128, L + tamano - 1] -> [B, 100, L].
             activaciones = F.relu(convolucion(entrada_rellenada))
             salidas_convolucionales.append(activaciones)
 
-        # Concatenación por canal: tres salidas [B, 100, L] -> [B, 300, L].
         caracteristicas_combinadas = torch.cat(
             salidas_convolucionales,
             dim=1,
         )
-        # Reordenar para que la capa lineal clasifique cada token:
-        # [B, 300, L] -> [B, L, 300].
         caracteristicas_por_token = caracteristicas_combinadas.transpose(1, 2)
         caracteristicas_regulares = self.dropout(caracteristicas_por_token)
-        # Capa densa compartida para cada posición: [B, L, 300] -> [B, L, 3].
         return self.clasificador(caracteristicas_regulares)
 
     def predict(self, input_ids: torch.Tensor) -> torch.Tensor:

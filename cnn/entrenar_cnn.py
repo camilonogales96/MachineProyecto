@@ -17,7 +17,6 @@ from sklearn.metrics import accuracy_score
 from torch.utils.data import DataLoader, Dataset
 
 
-# La raíz permite reutilizar, en modo de solo lectura, los módulos existentes.
 CARPETA_CNN = os.path.dirname(os.path.abspath(__file__))
 RAIZ_PROYECTO = os.path.dirname(CARPETA_CNN)
 if RAIZ_PROYECTO not in sys.path:
@@ -85,8 +84,6 @@ def preparar_registros(
                 f"{len(etiquetas_originales)} etiquetas BIO."
             )
 
-        # Solo estas tres etiquetas se entrenan; las demás entidades no son
-        # objetivo de esta CNN de reconocimiento de productos.
         etiquetas_producto = ["O"] * len(tokens)
         fragmentos = extract_chunks(tokens, etiquetas_originales)
         for fragmento in fragmentos:
@@ -147,7 +144,6 @@ def combinar_lote(lote, indice_relleno: int):
         batch_first=True,
         padding_value=indice_relleno,
     )
-    # -100 hace que CrossEntropyLoss ignore las posiciones de relleno.
     etiquetas_rellenadas = nn.utils.rnn.pad_sequence(
         etiquetas,
         batch_first=True,
@@ -176,7 +172,7 @@ def evaluar(
     with torch.no_grad():
         for entradas, etiquetas in cargador:
             entradas = entradas.to(dispositivo)
-            logits = modelo(entradas)  # [B, L, 3].
+            logits = modelo(entradas)
             predicciones = logits.argmax(dim=-1).cpu()
             etiquetas = etiquetas.cpu()
 
@@ -363,7 +359,7 @@ def entrenar(
             etiquetas = etiquetas.to(dispositivo)
 
             optimizador.zero_grad()
-            logits = modelo(entradas)  # [B, L, 3].
+            logits = modelo(entradas)
             perdida = funcion_perdida(
                 logits.reshape(-1, len(ETIQUETAS_PRODUCTO)),
                 etiquetas.reshape(-1),

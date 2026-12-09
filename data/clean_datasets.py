@@ -22,11 +22,10 @@ def clean_pedidos_lote1(csv_path: str, output_json_path: str) -> List[Dict[str, 
     """
     print(f"Limpiando {csv_path}...")
     df = pd.read_csv(csv_path)
-    
+
     cleaned_records = []
-    
+
     for idx, row in df.iterrows():
-        # Parseo seguro de tokens y etiquetas
         try:
             tokens = json.loads(row["tokens"]) if isinstance(row["tokens"], str) else []
         except Exception:
@@ -37,7 +36,6 @@ def clean_pedidos_lote1(csv_path: str, output_json_path: str) -> List[Dict[str, 
         except Exception:
             bio_tags = [t.strip("'\" ") for t in str(row["etiquetas_bio"]).strip("[]").split(",")]
 
-        # Imputar contrato nulo para intenciones no-pedido
         intencion = str(row["intencion"]).strip().lower()
         if pd.isna(row["contrato"]):
             contrato = {
@@ -52,13 +50,11 @@ def clean_pedidos_lote1(csv_path: str, output_json_path: str) -> List[Dict[str, 
             except Exception:
                 contrato = {"intencion": intencion, "raw": str(row["contrato"])}
 
-        # Imputar comanda nula
         if pd.isna(row["comanda"]):
             comanda = f"[{intencion.upper()}]"
         else:
             comanda = str(row["comanda"]).strip()
 
-        # Parsear tecnicas lexicas
         try:
             tecnicas = json.loads(row["tecnicas_lexicas"]) if pd.notna(row["tecnicas_lexicas"]) else []
         except Exception:
@@ -79,10 +75,10 @@ def clean_pedidos_lote1(csv_path: str, output_json_path: str) -> List[Dict[str, 
             "tecnicas_lexicas": tecnicas
         }
         cleaned_records.append(rec)
-        
+
     with open(output_json_path, "w", encoding="utf-8") as f:
         json.dump(cleaned_records, f, ensure_ascii=False, indent=2)
-        
+
     print(f"Dataset lote 1 limpiado exitosamente: {len(cleaned_records)} registros guardados en {output_json_path}")
     return cleaned_records
 
@@ -94,22 +90,21 @@ def extract_vocabulary_from_recetas(csv_path: str, output_vocab_path: str, max_s
     if not os.path.exists(csv_path):
         print(f"Archivo de recetas no encontrado: {csv_path}")
         return
-        
+
     print(f"Extrayendo vocabulario de {csv_path}...")
     df = pd.read_csv(csv_path, nrows=max_samples)
-    
-    # Extraer títulos y limpiar
+
     platos = []
     for t in df["title"].dropna():
         t_clean = t.strip()
         if len(t_clean) > 3:
             platos.append(t_clean)
-            
+
     resumen_vocab = {
         "total_recetas_analizadas": len(df),
         "ejemplos_platos_extraidos": platos[:50]
     }
-    
+
     with open(output_vocab_path, "w", encoding="utf-8") as f:
         json.dump(resumen_vocab, f, ensure_ascii=False, indent=2)
     print(f"Vocabulario culinario extraído en {output_vocab_path}")
@@ -119,7 +114,7 @@ if __name__ == "__main__":
     lote1_csv = os.path.join(RAW_DIR, "dataset_pedidos_lote1.csv")
     cleaned_lote1_json = os.path.join(RAW_DIR, "gold_seed_cleaned.json")
     clean_pedidos_lote1(lote1_csv, cleaned_lote1_json)
-    
+
     recetas_csv = os.path.join(RAW_DIR, "recetas.csv")
     recetas_out = os.path.join(RAW_DIR, "vocabulario_recetas.json")
     extract_vocabulary_from_recetas(recetas_csv, recetas_out)
